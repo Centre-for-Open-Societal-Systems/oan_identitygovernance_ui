@@ -1,0 +1,34 @@
+# Defaults for the OAN Identity Governance UI (oan_identitygovernance_ui). Everything sits under `ui`,
+# the values of the ui-service chart this one depends on. Per-environment values live in
+# environments/<env>/oan-identitygovernance-ui.yaml.
+#
+# Set at install, not here:
+# - ui.image.tag: the Jenkins tag `<version>-develop.<build>` or `<version>-staging.<build>`
+# Image repository, the backend URL and the host are per environment.
+
+ui:
+  image:
+    # Set per environment. package_chart.py needs both keys to exist.
+    repository: ""
+    tag: ""
+
+  # Off: the Deployment runs ui-service's replicaCount (1). The bounds stay for turning it back on.
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPU: 75
+    targetMemory: 75
+  # An HPA needs requests to compute utilization.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+  # `kubectl set image` in Jenkins targets this container name.
+  containerName: identitygovernance-ui
+
+  env:
+    # Read at runtime, so one image serves every environment.
+    AUTH_API_BASE_URL: ""
+    API_PATH_PREFIX: ""

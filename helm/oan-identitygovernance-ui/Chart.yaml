@@ -1,0 +1,26 @@
+apiVersion: v2
+name: oan-identitygovernance-ui
+description: OAN Identity Governance Next.js UI; deploys the OAN ui-service chart with the identitygovernance defaults.
+type: application
+version: 0.0.0
+appVersion: latest
+keywords:
+- oan
+- openagrinet
+- nextjs
+- identitygovernance
+home: https://github.com/Centre-for-Open-Societal-Systems/oan-helm
+sources:
+- https://github.com/Centre-for-Open-Societal-Systems/oan_identitygovernance_ui
+- https://github.com/Centre-for-Open-Societal-Systems/oan-helm
+maintainers:
+- name: OpenAgriNet (OAN)
+  url: https://github.com/Centre-for-Open-Societal-Systems/oan-helm
+dependencies:
+- name: ui-service
+  alias: ui
+  version: 0.0.0-develop.47
+annotations:
+  oan.org/owner: OpenAgriNet (OAN)
+  oan.org/application-source: https://github.com/Centre-for-Open-Societal-Systems/oan_identitygovernance_ui
+  oan.org/chart-source: https://github.com/Centre-for-Open-Societal-Systems/oan_identitygovernance_ui/tree/develop/helm/oan-identitygovernance-ui
