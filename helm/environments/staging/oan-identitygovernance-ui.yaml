@@ -1,0 +1,28 @@
+# Values for the oan-identitygovernance-ui chart (helm/oan-identitygovernance-ui).
+# Release `identitygovernance-ui`, namespace `identitygovernance` (shared with the backend service).
+#
+# Set at install, not here:
+# - ui.image.tag: the Jenkins tag `<version>-staging.<build>`
+
+ui:
+  image:
+    # Jenkinsfile ECR_REPO: eoan/oan-identitygovernance-ui/identitygovernance-ui
+    # Node IAM role (oan-services-dev-ecr-pull) must allow ecr:BatchGetImage on this repo.
+    repository: 379220350808.dkr.ecr.ap-south-1.amazonaws.com/eoan/oan-identitygovernance-ui/identitygovernance-ui
+
+  env:
+    # Read at runtime, so one image serves every environment.
+    AUTH_API_BASE_URL: https://identitygovernance-service.qa.oanstaging.com
+    # The APISIX gateway serves the backend at `/v1/...` (no `/api`) and rewrites to Frappe's path.
+    API_PATH_PREFIX: ""
+
+  ingress:
+    enabled: true
+    # The only IngressClass on QA and not the default one: without it no controller serves the host.
+    className: apisix
+    hosts:
+    - host: identitygovernance.qa.oanstaging.com
+      # Helm replaces the chart's default host list, so the paths are repeated here.
+      paths:
+      - path: /
+        pathType: Prefix

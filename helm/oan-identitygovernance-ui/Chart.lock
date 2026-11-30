@@ -1,0 +1,6 @@
+dependencies:
+- name: ui-service
+  repository: ""
+  version: 0.0.0-develop.47
+digest: sha256:7b7e5691082770b203e7456a4ff7257f8ca0eb4de35c72289f5ec49475075e47
+generated: "2026-11-28T17:47:30+05:30"
