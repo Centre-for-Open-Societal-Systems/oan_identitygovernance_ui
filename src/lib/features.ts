@@ -8,4 +8,4 @@ export type Features = {
   roleRevoke: boolean;
 };
 
-export const DEFAULT_FEATURES: Features = { userCreate: true, roleRevoke: false };
+export const DEFAULT_FEATURES: Features = { userCreate: true, roleRevoke: true };
