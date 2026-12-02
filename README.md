@@ -64,7 +64,7 @@ src/
 | `GET /users/{id}/roles?realm=` | Users list roles column, filters, user dialog |
 | `POST /users/{id}/roles/grant?realm=` | User dialog → Edit, Assign role |
 | `POST /users/{id}/enable` / `disable` | Users list → Action menu |
-| `POST /users/{id}/roles/revoke` * | Removing a role (`FEATURE_ROLE_REVOKE`, off by default) |
+| `POST /users/{id}/roles/revoke` | Removing a role (`FEATURE_ROLE_REVOKE`, on by default) |
 
 \* Not in the collection; assumed to mirror `/grant`. Turn the switch on only once the service exposes it.
 
@@ -78,4 +78,4 @@ Server env, read at runtime and passed to the browser via `GET /api/auth/me`:
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `FEATURE_USER_CREATE` | `true` | Shows the Create user button and `/[realm]/users/new` |
-| `FEATURE_ROLE_REVOKE` | `false` | Lets the role dialogs remove or replace roles |
+| `FEATURE_ROLE_REVOKE` | `true` | Lets the role dialogs remove or replace roles |
