@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { ChevronDown } from "@/components/icons";
 import { Breadcrumb, Button, Card, ConfirmDialog, Menu, PageHeader, Pill, Toggle, tabClass } from "@/components/ui";
-import { type Application, disableApplication, getApplication } from "@/features/applications";
+import { type Application, applicationToFile, disableApplication, getApplication } from "@/features/applications";
 import { ApplicationSettings } from "@/features/applications/components/ApplicationSettings";
 import { ClientPermissions } from "@/features/roles/components/ClientPermissions";
 import { ClientRoles } from "@/features/roles/components/ClientRoles";
@@ -57,7 +57,7 @@ function ClientDetails() {
 
   function exportApplication() {
     if (!app) return;
-    downloadJson(`${app.clientId}.json`, { client_id: app.clientId, description: app.description ?? "", admin_api_url: app.adminApiUrl ?? "" });
+    downloadJson(`${app.clientId}.json`, applicationToFile(app));
   }
 
   if (notFound) return <Card className="p-10 text-center text-sm text-muted">{notFound}</Card>;

@@ -31,7 +31,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
  */
 export function ApplicationSettings({ app }: { app: Application }) {
   const [active, setActive] = useState("general");
-  const f = { clientId: app.clientId, description: app.description ?? "", adminApiUrl: app.adminApiUrl ?? "" };
+  const f = { clientId: app.clientId, description: app.description ?? "", adminApiUrl: app.adminApiUrl ?? "", kind: app.kind };
   const noop = () => undefined;
 
   return (

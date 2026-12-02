@@ -1,15 +1,18 @@
 "use client";
 
 import { FormRow } from "@/components/ui";
+import { DEFAULT_APPLICATION_KIND, KNOWN_APPLICATION_KINDS } from "../types";
 
-export type ApplicationForm = { clientId: string; description: string; adminApiUrl: string };
+export type ApplicationForm = { clientId: string; description: string; adminApiUrl: string; kind: string };
 
-export const EMPTY_APPLICATION: ApplicationForm = { clientId: "", description: "", adminApiUrl: "" };
+export const EMPTY_APPLICATION: ApplicationForm = { clientId: "", description: "", adminApiUrl: "", kind: DEFAULT_APPLICATION_KIND };
 
 /** Problems with the general step, by field. */
 export function generalErrors(f: ApplicationForm): Partial<Record<keyof ApplicationForm, string>> {
   if (!f.clientId.trim()) return { clientId: "Client ID is required" };
   if (/\s/.test(f.clientId.trim())) return { clientId: "Client ID cannot contain spaces" };
+  if (!f.kind.trim()) return { kind: "Kind is required" };
+  if (/\s/.test(f.kind.trim())) return { kind: "Kind cannot contain spaces" };
   return {};
 }
 
@@ -47,6 +50,23 @@ export function GeneralFields({ f, set, errors = {}, readOnly }: Props) {
           autoFocus={!readOnly}
         />
         {errorText(errors.clientId)}
+      </FormRow>
+      <FormRow label="Kind" required help="What sort of application this is, e.g. 'service'. The client list can be filtered by it.">
+        <input
+          className={readOnly ? "kc-input cursor-not-allowed bg-surface text-muted" : "kc-input"}
+          value={f.kind}
+          readOnly={readOnly}
+          list={readOnly ? undefined : "application-kinds"}
+          onChange={(e) => set({ kind: e.target.value })}
+        />
+        {!readOnly && (
+          <datalist id="application-kinds">
+            {KNOWN_APPLICATION_KINDS.map((k) => (
+              <option key={k} value={k} />
+            ))}
+          </datalist>
+        )}
+        {errorText(errors.kind)}
       </FormRow>
       <FormRow label="Description" help="What the application is." alignTop>
         <textarea

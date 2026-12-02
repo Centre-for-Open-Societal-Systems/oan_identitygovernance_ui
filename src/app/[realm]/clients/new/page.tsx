@@ -17,7 +17,7 @@ import {
 } from "@/features/applications/components/ApplicationFields";
 
 const STEPS = [
-  { label: "General settings", hint: "Client ID and description" },
+  { label: "General settings", hint: "Client ID, kind and description" },
   { label: "Admin API", hint: "Where roles and permissions live" },
 ];
 
@@ -52,6 +52,7 @@ export default function CreateClientPage() {
         client_id: clientId,
         description: form.description.trim(),
         admin_api_url: form.adminApiUrl.trim(),
+        kind: form.kind.trim(),
       });
       alert("success", "Client created successfully");
       router.push(`${base}/${encodeURIComponent(clientId)}`);
