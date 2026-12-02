@@ -16,9 +16,9 @@ export const ENDPOINTS = {
     list: "/realms/list",
   },
   applications: {
-    /** GET ?realm= */
+    /** GET ?realm=&kind= (kind optional, e.g. "service") */
     list: "/applications/list",
-    /** POST { realm, client_id, description, admin_api_url } */
+    /** POST { realm, client_id, description, admin_api_url, kind } */
     create: "/applications/create",
     /** POST */
     disable: (realm: string, clientId: string) => `${app(realm, clientId)}/disable`,

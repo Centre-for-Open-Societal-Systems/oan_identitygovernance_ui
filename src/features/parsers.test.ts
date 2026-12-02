@@ -17,6 +17,11 @@ describe("parseApplications", () => {
     expect(a).toMatchObject({ clientId: "grievance-service", adminApiUrl: "https://g/v1/admin", description: "Grievance", enabled: true });
   });
 
+  it("reads kind and defaults it to service", () => {
+    const list = parseApplications([{ client_id: "a", kind: "portal" }, { client_id: "b" }]);
+    expect(list.map((a) => a.kind)).toEqual(["portal", "service"]);
+  });
+
   it("reads a disabled flag or status", () => {
     const list = parseApplications([
       { client_id: "a", enabled: false },
@@ -33,7 +38,12 @@ describe("applicationFromFile", () => {
       client_id: "x",
       description: "",
       admin_api_url: "https://x/admin",
+      kind: "service",
     });
+  });
+
+  it("keeps the kind from the file", () => {
+    expect(applicationFromFile("staff", { client_id: "x", admin_api_url: "https://x/admin", kind: "portal" }).kind).toBe("portal");
   });
 
   it("refuses a file without admin_api_url", () => {
