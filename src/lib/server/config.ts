@@ -12,6 +12,12 @@ export const CLIENT_ID = process.env.KEYCLOAK_CLIENT_ID ?? "central-rbac";
 /** Secret of a confidential client; leave empty for a public client. */
 export const CLIENT_SECRET = process.env.KEYCLOAK_CLIENT_SECRET ?? "";
 
+/**
+ * Sign in through the RBAC service instead (POST /auth/sso/login, which logs in at the staff IAM) when this deployment
+ * has no Keycloak client of its own: neither KEYCLOAK_CLIENT_ID nor KEYCLOAK_CLIENT_SECRET is set.
+ */
+export const SSO_LOGIN = !process.env.KEYCLOAK_CLIENT_ID && !process.env.KEYCLOAK_CLIENT_SECRET;
+
 /** Central RBAC service base URL (no trailing slash). */
 export const RBAC_BASE_URL = trimSlash(process.env.RBAC_BASE_URL ?? "");
 /** Realm opened after sign-in when none is in the URL. */
