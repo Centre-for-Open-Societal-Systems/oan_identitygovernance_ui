@@ -46,6 +46,13 @@ export function setTokenCookies(res: NextResponse, t: TokenSet) {
   });
 }
 
+/** Cookies for a token with no refresh token (sign-in through the RBAC service): the session ends with the token. */
+export function setAccessCookie(res: NextResponse, accessToken: string, expiresIn: number) {
+  const secure = process.env.NODE_ENV === "production";
+  res.cookies.set(ACCESS_COOKIE, accessToken, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: Math.max(expiresIn - 10, 5) });
+  res.cookies.delete(REFRESH_COOKIE);
+}
+
 export function clearTokenCookies(res: NextResponse) {
   res.cookies.delete(ACCESS_COOKIE);
   res.cookies.delete(REFRESH_COOKIE);
