@@ -11,6 +11,8 @@ export function toApplication(raw: Raw): Application | null {
     clientId,
     description: pickString(raw, "description"),
     adminApiUrl: pickString(raw, "admin_api_url", "adminApiUrl"),
+    backendUrl: pickString(raw, "backend_url", "backendUrl"),
+    frontendUrl: pickString(raw, "frontend_url", "frontendUrl"),
     kind: pickString(raw, "kind")?.trim() || DEFAULT_APPLICATION_KIND,
     enabled: pickBool(raw, "enabled", "is_enabled", "active", "is_active") ?? (status ? !["disabled", "inactive"].includes(status) : true),
     realm: pickString(raw, "realm"),
@@ -51,7 +53,14 @@ export async function disableApplication(realm: string, clientId: string): Promi
 
 /** The file Export writes; Import reads it back with applicationFromFile. */
 export function applicationToFile(a: Application) {
-  return { client_id: a.clientId, description: a.description ?? "", admin_api_url: a.adminApiUrl ?? "", kind: a.kind };
+  return {
+    client_id: a.clientId,
+    description: a.description ?? "",
+    admin_api_url: a.adminApiUrl ?? "",
+    backend_url: a.backendUrl ?? "",
+    frontend_url: a.frontendUrl ?? "",
+    kind: a.kind,
+  };
 }
 
 /** Reads an exported application file (this console's Export, or a hand-written one) into a create body. */
@@ -62,5 +71,15 @@ export function applicationFromFile(realm: string, json: unknown): NewApplicatio
   const admin_api_url = pickString(json, "admin_api_url", "adminApiUrl", "adminUrl")?.trim();
   if (!admin_api_url) throw new Error("The file has no admin_api_url");
   const kind = pickString(json, "kind")?.trim() || DEFAULT_APPLICATION_KIND;
-  return { realm, client_id, description: pickString(json, "description") ?? "", admin_api_url, kind };
+  const backend_url = pickString(json, "backend_url", "backendUrl")?.trim();
+  const frontend_url = pickString(json, "frontend_url", "frontendUrl")?.trim();
+  return {
+    realm,
+    client_id,
+    description: pickString(json, "description") ?? "",
+    admin_api_url,
+    ...(backend_url ? { backend_url } : {}),
+    ...(frontend_url ? { frontend_url } : {}),
+    kind,
+  };
 }

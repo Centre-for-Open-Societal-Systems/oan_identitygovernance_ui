@@ -18,7 +18,7 @@ export const ENDPOINTS = {
   applications: {
     /** GET ?realm=&kind= (kind optional, e.g. "service") */
     list: "/applications/list",
-    /** POST { realm, client_id, description, admin_api_url, kind } */
+    /** POST { realm, client_id, description, admin_api_url, backend_url?, frontend_url?, kind } */
     create: "/applications/create",
     /** POST */
     disable: (realm: string, clientId: string) => `${app(realm, clientId)}/disable`,
@@ -47,9 +47,36 @@ export const ENDPOINTS = {
      * Only called when FEATURE_ROLE_REVOKE is on; confirm the route with the RBAC service team first.
      */
     revoke: (id: string) => `/users/${e(id)}/roles/revoke`,
+    /**
+     * GET ?realm=: the groups the user is in. Needs GET /users/{id}/groups on the RBAC service (not in the Postman
+     * collection). Add or remove one with groups.addMember / removeMember.
+     */
+    groups: (id: string) => `/users/${e(id)}/groups`,
     /** POST ?realm= */
     enable: (id: string) => `/users/${e(id)}/enable`,
     /** POST ?realm= */
     disable: (id: string) => `/users/${e(id)}/disable`,
+  },
+  groups: {
+    /** GET ?realm=&search= */
+    list: "/groups/list",
+    /** POST { realm, name, parent_id? } */
+    create: "/groups/create",
+    /** POST ?realm= { name } */
+    update: (id: string) => `/groups/${e(id)}/update`,
+    /** POST ?realm= */
+    delete: (id: string) => `/groups/${e(id)}/delete`,
+    /** GET ?realm=: the client roles the group holds in each onboarded application. */
+    roles: (id: string) => `/groups/${e(id)}/roles`,
+    /** POST ?realm= { client_id, name }: its members inherit the role. */
+    grant: (id: string) => `/groups/${e(id)}/roles/grant`,
+    /** POST ?realm= { client_id, name } */
+    revoke: (id: string) => `/groups/${e(id)}/roles/revoke`,
+    /** GET ?realm= */
+    members: (id: string) => `/groups/${e(id)}/members`,
+    /** POST ?realm= { user_id }: the user holds the group's roles. */
+    addMember: (id: string) => `/groups/${e(id)}/members/add`,
+    /** POST ?realm= { user_id } */
+    removeMember: (id: string) => `/groups/${e(id)}/members/remove`,
   },
 } as const;

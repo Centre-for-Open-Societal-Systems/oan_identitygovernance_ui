@@ -8,7 +8,7 @@ import { GeneralFields, ServiceFields } from "./ApplicationFields";
 
 const SECTIONS = [
   { id: "general", label: "General settings" },
-  { id: "admin-api", label: "Admin API" },
+  { id: "admin-api", label: "URLs" },
   { id: "status", label: "Status" },
 ];
 
@@ -31,7 +31,14 @@ function Section({ id, title, children }: { id: string; title: string; children:
  */
 export function ApplicationSettings({ app }: { app: Application }) {
   const [active, setActive] = useState("general");
-  const f = { clientId: app.clientId, description: app.description ?? "", adminApiUrl: app.adminApiUrl ?? "", kind: app.kind };
+  const f = {
+    clientId: app.clientId,
+    description: app.description ?? "",
+    adminApiUrl: app.adminApiUrl ?? "",
+    backendUrl: app.backendUrl ?? "",
+    frontendUrl: app.frontendUrl ?? "",
+    kind: app.kind,
+  };
   const noop = () => undefined;
 
   return (
@@ -40,7 +47,7 @@ export function ApplicationSettings({ app }: { app: Application }) {
         <Section id="general" title="General settings">
           <GeneralFields f={f} set={noop} readOnly />
         </Section>
-        <Section id="admin-api" title="Admin API">
+        <Section id="admin-api" title="URLs">
           <ServiceFields f={f} set={noop} readOnly />
         </Section>
         <Section id="status" title="Status">

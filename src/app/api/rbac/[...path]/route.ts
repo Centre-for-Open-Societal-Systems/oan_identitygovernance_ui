@@ -3,7 +3,7 @@ import { Session, clearTokenCookies, setTokenCookies } from "@/lib/server/auth";
 import { envelopeError, rbacFetch } from "@/lib/server/rbac";
 
 // Top-level routes of the central RBAC service this console may call.
-const ALLOWED = new Set(["auth", "realms", "applications", "users", "ping"]);
+const ALLOWED = new Set(["auth", "realms", "applications", "users", "groups", "ping"]);
 
 /**
  * Forwards /api/rbac/<path> to the central RBAC service with the operator's bearer token from the httpOnly cookie,
