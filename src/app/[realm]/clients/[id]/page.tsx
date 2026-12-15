@@ -47,6 +47,7 @@ function ClientDetails() {
 
   async function disable() {
     setConfirmDisable(false);
+    if (busy) return;
     setBusy(true);
     try {
       await disableApplication(realm, clientId);
@@ -60,6 +61,7 @@ function ClientDetails() {
   }
 
   async function enable() {
+    if (busy) return;
     setBusy(true);
     try {
       await enableApplication(realm, clientId);
@@ -108,7 +110,7 @@ function ClientDetails() {
               items={[
                 { label: "Export", onClick: exportApplication },
                 app.enabled
-                  ? { label: "Disable", onClick: () => setConfirmDisable(true), danger: true, separatorBefore: true }
+                  ? { label: "Disable", onClick: () => !busy && setConfirmDisable(true), danger: true, separatorBefore: true }
                   : { label: "Enable", onClick: enable, separatorBefore: true },
               ]}
               trigger={(open) => (
