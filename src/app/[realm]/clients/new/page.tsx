@@ -18,7 +18,7 @@ import {
 
 const STEPS = [
   { label: "General settings", hint: "Client ID, kind and description" },
-  { label: "Admin API", hint: "Where roles and permissions live" },
+  { label: "URLs", hint: "Admin API, backend and frontend" },
 ];
 
 /** POST /applications/create: registers the client with the RBAC service. */
@@ -52,6 +52,8 @@ export default function CreateClientPage() {
         client_id: clientId,
         description: form.description.trim(),
         admin_api_url: form.adminApiUrl.trim(),
+        ...(form.backendUrl.trim() ? { backend_url: form.backendUrl.trim() } : {}),
+        ...(form.frontendUrl.trim() ? { frontend_url: form.frontendUrl.trim() } : {}),
         kind: form.kind.trim(),
       });
       alert("success", "Client created successfully");

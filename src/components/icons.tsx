@@ -65,3 +65,12 @@ export const ClientsIcon =({ className = "h-5 w-5" }: { className?: string }) =>
     <path d="M7 7h.01M7 17h.01" />
   </svg>
 );
+
+export const GroupsIcon = ({ className = "h-5 w-5" }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3 20v-1a5 5 0 015-5h2a5 5 0 015 5v1" />
+    <circle cx="17" cy="9" r="2.5" />
+    <path d="M17 14a4 4 0 014 4v2" />
+  </svg>
+);

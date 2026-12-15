@@ -10,6 +10,10 @@ export type Application = {
   description?: string;
   /** Root URL of the application's admin API, where the service creates roles and keeps their permissions. */
   adminApiUrl?: string;
+  /** Where the application's backend runs; metadata, stored as the Keycloak client's admin URL. */
+  backendUrl?: string;
+  /** Where its frontend is served; metadata, stored as the Keycloak client's home URL. */
+  frontendUrl?: string;
   /** What sort of application it is, e.g. "service". Filterable on GET /applications/list?kind=. */
   kind: string;
   enabled: boolean;
@@ -24,5 +28,8 @@ export type NewApplication = {
   client_id: string;
   description: string;
   admin_api_url: string;
+  /** Sent only when given. */
+  backend_url?: string;
+  frontend_url?: string;
   kind: string;
 };

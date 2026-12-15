@@ -11,6 +11,7 @@ import { type Application, listApplications } from "@/features/applications";
 import { type Role, listRoles } from "@/features/roles";
 import { type User, type UserClientRoles, getUserRoles, listUsers, setUserEnabled } from "@/features/users";
 import { AssignRolesDialog } from "@/features/users/components/AssignRolesDialog";
+import { UserGroupsDialog } from "@/features/groups/components/UserGroupsDialog";
 import { UserRolesDialog } from "@/features/users/components/UserRolesDialog";
 import { mapLimit } from "@/lib/async";
 
@@ -37,6 +38,7 @@ export default function UsersPage() {
   const [selected, setSelected] = useState<Map<string, User>>(new Map());
   const [assigning, setAssigning] = useState(false);
   const [viewing, setViewing] = useState<User | null>(null);
+  const [groupsOf, setGroupsOf] = useState<User | null>(null);
   const [toDisable, setToDisable] = useState<User | null>(null);
 
   // Filters
@@ -349,11 +351,12 @@ export default function UsersPage() {
                             View
                           </Button>
                           <KebabMenu
-                            items={
+                            items={[
+                              { label: "Groups", onClick: () => setGroupsOf(u) },
                               u.enabled
-                                ? [{ label: "Disable", onClick: () => setToDisable(u), danger: true }]
-                                : [{ label: "Enable", onClick: () => changeEnabled(u, true) }]
-                            }
+                                ? { label: "Disable", onClick: () => setToDisable(u), danger: true }
+                                : { label: "Enable", onClick: () => changeEnabled(u, true) },
+                            ]}
                           />
                         </div>
                       </td>
@@ -385,6 +388,8 @@ export default function UsersPage() {
           onSaved={load}
         />
       )}
+
+      {groupsOf && <UserGroupsDialog realm={realm} user={groupsOf} onClose={() => setGroupsOf(null)} />}
 
       {assigning && (
         <AssignRolesDialog

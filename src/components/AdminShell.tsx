@@ -6,13 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { listRealms } from "@/features/realms/api";
 import { AlertProvider } from "./alerts";
-import { ClientsIcon, SproutMark, UsersIcon } from "./icons";
+import { ClientsIcon, GroupsIcon, SproutMark, UsersIcon } from "./icons";
 import { SessionProvider, useSession } from "./session";
 import { Menu, SelectChevron } from "./ui";
 
 const MANAGE = [
   { label: "Clients", segment: "clients", icon: ClientsIcon },
   { label: "Users", segment: "users", icon: UsersIcon },
+  { label: "Groups", segment: "groups", icon: GroupsIcon },
 ];
 
 function pageTitle(pathname: string) {
