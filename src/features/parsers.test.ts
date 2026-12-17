@@ -56,6 +56,12 @@ describe("roles and permissions", () => {
     expect(parseRoles([{ name: "OAN Administrator" }, "Grievance Officer"]).map((r) => r.name)).toEqual(["Grievance Officer", "OAN Administrator"]);
   });
 
+  it("preserves non-zero permlevel when parsing permissions", () => {
+    expect(parsePermissions([{ resource: "Farmer", action: "read", permlevel: 1 }])).toEqual([
+      { resource: "Farmer", action: "read", permlevel: 1 },
+    ]);
+  });
+
   it("reads [{ resource, action }] and round-trips it", () => {
     const list = parsePermissions([
       { resource: "Grievance", action: "write" },

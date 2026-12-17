@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { PlusIcon } from "@/components/icons";
-import { BoolPill, Button, ConfirmDialog, KebabMenu, Pagination, RefreshButton, SearchBox, TABLE } from "@/components/ui";
+import { Button, ConfirmDialog, KebabMenu, Pagination, RefreshButton, SearchBox, TABLE } from "@/components/ui";
 import { type Role, deleteRole, listRoles } from "../api";
 
 export function ClientRoles({ realm, clientId }: { realm: string; clientId: string }) {
@@ -76,7 +76,6 @@ export function ClientRoles({ realm, clientId }: { realm: string; clientId: stri
           <thead>
             <tr className={TABLE.head}>
               <th className={TABLE.th}>Role name</th>
-              <th className={TABLE.th}>Composite</th>
               <th className={TABLE.th}>Description</th>
               <th className="w-14" />
             </tr>
@@ -85,7 +84,7 @@ export function ClientRoles({ realm, clientId }: { realm: string; clientId: stri
             {loading ? (
               [0, 1, 2, 3].map((i) => (
                 <tr key={i} className="border-b border-line-soft">
-                  {[0, 1, 2, 3].map((j) => (
+                  {[0, 1, 2].map((j) => (
                     <td key={j} className="px-4 py-4">
                       <span className="block h-3.5 w-3/4 animate-pulse rounded bg-slate-200" />
                     </td>
@@ -94,7 +93,7 @@ export function ClientRoles({ realm, clientId }: { realm: string; clientId: stri
               ))
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-12 text-center text-sm text-muted">
+                <td colSpan={3} className="px-4 py-12 text-center text-sm text-muted">
                   {search ? "No roles match your search." : "This client has no roles yet."}
                 </td>
               </tr>
@@ -104,7 +103,6 @@ export function ClientRoles({ realm, clientId }: { realm: string; clientId: stri
                   <td className={TABLE.td}>
                     <span className="font-semibold text-brand-green">{r.name}</span>
                   </td>
-                  <td className={TABLE.td}>{r.composite === undefined ? "—" : <BoolPill value={r.composite} />}</td>
                   <td className={TABLE.td}>{r.description || "—"}</td>
                   <td className="px-2 py-2 text-right">
                     <KebabMenu items={[{ label: "Delete", onClick: () => setToDelete(r), danger: true }]} />

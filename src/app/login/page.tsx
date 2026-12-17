@@ -63,7 +63,7 @@ function BrandPanel() {
         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
-        <span className="text-sm font-medium">Superadmin access only</span>
+        <span className="text-sm font-medium">Authorized operators only</span>
       </div>
     </div>
   );
@@ -106,7 +106,7 @@ export default function LoginPage() {
           <div className="w-full max-w-[480px] animate-card-in">
             <div className="group relative w-full transition-transform duration-500 ease-out hover:-translate-y-2">
               <div className="absolute -top-[32px] left-4 z-0 cursor-default rounded-t-lg bg-brand-gold px-4 pt-2 pb-5 text-[12px] font-bold uppercase tracking-wider text-emerald-950 sm:px-5 sm:text-[13px] md:left-6 md:px-6">
-                Superadmin Sign-In
+                Operator Sign-In
               </div>
 
               <div className="relative z-10 flex flex-col gap-5 rounded-[20px] bg-zinc-50 p-5 shadow-2xl transition-shadow duration-500 ease-out group-hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.3)] sm:p-6 md:gap-6 md:p-8">

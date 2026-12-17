@@ -5,29 +5,27 @@ import { useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { Button, Checkbox, SelectChevron, TABLE } from "@/components/ui";
 import { mapLimit } from "@/lib/async";
-import { type Role, getRolePermissions, listRoles, setRolePermissions } from "../api";
+import { type PermissionCatalogue, type Role, getPermissionCatalogue, getRolePermissionList, listRoles, setRolePermissions } from "../api";
 import {
   ACTIONS,
-  MODULES,
-  type Module,
-  PORTAL_ROLE_LABELS,
+  type Permission,
   type PermissionMap,
   actionLabel,
-  modulesFor,
-  portalRoleFor,
   sortActions,
+  toPermissionMap,
 } from "../permissions";
 
-/** Access a resource gets when it is first assigned to a role. */
-const DEFAULT_ACCESS: string[] = ["read"];
-const KNOWN = ACTIONS as readonly string[];
+/** Access a resource gets when it is first assigned to a role, where it is defined. */
+const DEFAULT_ACCESS: string[] = ["read", "view"];
 
-type Loaded = { role: string; perms: PermissionMap };
+type Loaded = { role: string; perms: PermissionMap; preserved: Permission[] };
 
 /**
  * Roles are created on the client (Roles tab); here a role is picked, the resources it gets are assigned,
  * and the actions are set against each one. Read from and saved to the application's admin API through
  * GET/POST /applications/{realm}/{client_id}/roles/{role}/permissions as [{ resource, action }].
+ * A registry defines its permissions in IAM: only those are offered and none can be created here. An application
+ * with no such list (a service) offers every resource and the fixed set of ACTIONS.
  */
 export function ClientPermissions({ realm, clientId }: { realm: string; clientId: string }) {
   const alert = useAlert();
@@ -38,6 +36,23 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   const [saving, setSaving] = useState(false);
   const [newResource, setNewResource] = useState("");
   const [catalogue, setCatalogue] = useState<string[] | null>(null);
+  // resource -> actions IAM defines; null when the application has no such list, undefined while loading.
+  const [catalogueOf, setCatalogueOf] = useState<PermissionCatalogue | undefined>(undefined);
+  const defined = catalogueOf?.defined;
+
+  useEffect(() => {
+    let cancelled = false;
+    getPermissionCatalogue(realm, clientId)
+      .then((c) => !cancelled && setCatalogueOf(c))
+      .catch((e) => {
+        if (cancelled) return;
+        alert("error", `Could not load the permissions: ${(e as Error).message}`);
+        setCatalogueOf({ defined: null, actions: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [realm, clientId, alert]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,26 +70,32 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
 
   // The client's resource catalogue: every resource any of its roles holds, read from the API.
   useEffect(() => {
-    if (!roles) return;
+    if (!roles || catalogueOf === undefined) return;
+    if (defined) return;
     let cancelled = false;
-    mapLimit(roles, 4, (r) => getRolePermissions(realm, clientId, r.name).catch(() => ({}) as PermissionMap)).then((maps) => {
+    mapLimit(roles, 4, (r) => getRolePermissionList(realm, clientId, r.name).catch(() => [] as Permission[])).then((lists) => {
       if (cancelled) return;
-      setCatalogue([...new Set(maps.flatMap((m) => Object.keys(m)))].sort((a, b) => a.localeCompare(b)));
+      setCatalogue([...new Set(lists.flat().filter((p) => !p.permlevel).map((p) => p.resource))].sort((a, b) => a.localeCompare(b)));
     });
     return () => {
       cancelled = true;
     };
-  }, [realm, clientId, roles]);
+  }, [realm, clientId, roles, catalogueOf, defined]);
 
   useEffect(() => {
     if (!selected) return;
     let cancelled = false;
-    getRolePermissions(realm, clientId, selected)
-      .then((perms) => !cancelled && setLoaded({ role: selected, perms }))
+    getRolePermissionList(realm, clientId, selected)
+      .then((list) => {
+        if (cancelled) return;
+        const perms = toPermissionMap(list.filter((p) => !p.permlevel));
+        const preserved = list.filter((p) => (p.permlevel ?? 0) > 0);
+        setLoaded({ role: selected, perms, preserved });
+      })
       .catch((e) => {
         if (cancelled) return;
         alert("error", `Could not load permissions: ${(e as Error).message}`);
-        setLoaded({ role: selected, perms: {} });
+        setLoaded({ role: selected, perms: {}, preserved: [] });
       });
     return () => {
       cancelled = true;
@@ -82,38 +103,28 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   }, [realm, clientId, selected, alert]);
 
   const base = selected && loaded?.role === selected ? loaded.perms : null;
-  const loading = !!selected && (base === null || catalogue === null);
+  const resources = defined ? Object.keys(defined).sort((a, b) => a.localeCompare(b)) : catalogue;
+  const loading = !!selected && (base === null || resources === null || catalogueOf === undefined);
   const perms = edits?.role === selected ? edits.perms : base ?? {};
   const dirty = !!base && JSON.stringify(normalize(perms)) !== JSON.stringify(normalize(base));
 
-  // Resources come from the API: everything the client's roles hold, plus any the operator adds here.
-  // Only when no role of the client holds any permission yet is the DA portal's page list offered as a starter.
-  const starter = catalogue !== null && catalogue.length === 0;
-  const noun = starter ? "pages" : "resources";
-  const pages: Module[] = starter
-    ? [
-        ...MODULES,
-        ...Object.keys(perms)
-          .filter((k) => !MODULES.some((m) => m.key === k))
-          .sort()
-          .map((k) => ({ key: k, title: k, group: "Other", roles: [] })),
-      ]
-    : [...new Set([...(catalogue ?? []), ...Object.keys(perms)])]
-        .sort((a, b) => a.localeCompare(b))
-        .map((k) => ({ key: k, title: k, group: clientId, roles: [] }));
+  // The actions a resource can be given: only what IAM defines for it, else the service's actions.
+  const serviceActions = catalogueOf?.actions.length ? catalogueOf.actions : ACTIONS;
+  const actionsFor = (page: string): readonly string[] => (defined ? (defined[page] ?? []) : serviceActions);
+  const noun = "resources";
+  const pages = [...new Set([...(resources ?? []), ...Object.keys(perms)])]
+    .sort((a, b) => a.localeCompare(b))
+    .map((k) => ({ key: k, title: k, group: clientId }));
   const groups = [...new Set(pages.map((p) => p.group))];
   const assigned = pages.filter((p) => p.key in perms);
   const noAccess = assigned.filter((p) => perms[p.key].length === 0);
-
-  const portalRole = starter && selected ? portalRoleFor(selected) : null;
-  const defaults = portalRole ? modulesFor(selected) : [];
 
   const setPerms = (fn: (p: PermissionMap) => PermissionMap) => setEdits({ role: selected, perms: fn(perms) });
   const assign = (keys: string[], on: boolean) =>
     setPerms((p) => {
       const n = { ...p };
       for (const k of keys) {
-        if (on) n[k] ??= [...DEFAULT_ACCESS];
+        if (on) n[k] ??= DEFAULT_ACCESS.filter((a) => actionsFor(k).includes(a));
         else delete n[k];
       }
       return n;
@@ -125,9 +136,10 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
       return { ...p, [page]: sortActions(on ? [...cur, a] : cur) };
     });
   // Actions this console does not know are kept as they are.
-  const others = (page: string) => (perms[page] ?? []).filter((a) => !KNOWN.includes(a));
-  const knownCount = (page: string) => (perms[page] ?? []).filter((a) => KNOWN.includes(a)).length;
-  const setAll = (page: string, on: boolean) => setPerms((p) => ({ ...p, [page]: sortActions([...(on ? KNOWN : []), ...others(page)]) }));
+  const others = (page: string) => (perms[page] ?? []).filter((a) => !actionsFor(page).includes(a));
+  const knownCount = (page: string) => (perms[page] ?? []).filter((a) => actionsFor(page).includes(a)).length;
+  const setAll = (page: string, on: boolean) =>
+    setPerms((p) => ({ ...p, [page]: sortActions([...(on ? actionsFor(page) : []), ...others(page)]) }));
 
   function addResource() {
     const key = newResource.trim();
@@ -144,9 +156,11 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
     }
     setSaving(true);
     try {
-      await setRolePermissions(realm, clientId, selected, perms);
-      const fresh = await getRolePermissions(realm, clientId, selected);
-      setLoaded({ role: selected, perms: fresh });
+      const preserved = loaded?.role === selected ? loaded.preserved : [];
+      await setRolePermissions(realm, clientId, selected, perms, preserved);
+      const freshList = await getRolePermissionList(realm, clientId, selected);
+      const fresh = toPermissionMap(freshList.filter((p) => !p.permlevel));
+      setLoaded({ role: selected, perms: fresh, preserved: freshList.filter((p) => (p.permlevel ?? 0) > 0) });
       setCatalogue((c) => [...new Set([...(c ?? []), ...Object.keys(fresh)])].sort((a, b) => a.localeCompare(b)));
       setEdits(null);
       alert("success", "Permissions saved");
@@ -224,29 +238,30 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  className="kc-input h-8 w-48 text-[13px]"
-                  placeholder="New resource name"
-                  aria-label="Add a resource no role holds yet"
-                  value={newResource}
-                  onChange={(e) => setNewResource(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addResource()}
-                />
-                <Button variant="outline" className="h-8 px-3 text-[13px]" onClick={addResource} disabled={!newResource.trim()}>
-                  Add
-                </Button>
-                {portalRole && defaults.length > 0 && (
-                  <Button
-                    variant="brandOutline"
-                    className="h-8 px-3 text-[13px]"
-                    onClick={() => assign(defaults.map((m) => m.key), true)}
-                    title={`Assign the pages a ${PORTAL_ROLE_LABELS[portalRole]} sees in the DA portal`}
-                  >
-                    Use {PORTAL_ROLE_LABELS[portalRole]} pages
-                  </Button>
+                {!defined && (
+                  <>
+                    <input
+                      className="kc-input h-8 w-48 text-[13px]"
+                      placeholder="New resource name"
+                      aria-label="Add a resource no role holds yet"
+                      value={newResource}
+                      onChange={(e) => setNewResource(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addResource()}
+                    />
+                    <Button variant="outline" className="h-8 px-3 text-[13px]" onClick={addResource} disabled={!newResource.trim()}>
+                      Add
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
+            {pages.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                {defined
+                  ? "No permissions defined in IAM for this registry yet."
+                  : "No resources found on this client yet. Add a resource name above to assign permissions."}
+              </p>
+            ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => {
                 const list = pages.filter((p) => p.group === g);
@@ -270,6 +285,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* Step 2: access against each assigned resource */}
@@ -278,16 +294,16 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
               <h3 className={step}>
                 <span className={stepNo}>2</span> Set access
               </h3>
-              <p className="ml-[34px] mt-0.5 text-xs text-muted">What {selected} can do on each assigned {starter ? "page" : "resource"}.</p>
+              <p className="ml-[34px] mt-0.5 text-xs text-muted">What {selected} can do on each assigned resource.</p>
             </div>
             {assigned.length === 0 ? (
-              <p className="px-4 pb-8 text-center text-sm text-muted">Assign at least one {starter ? "page" : "resource"} above to set its access.</p>
+              <p className="px-4 pb-8 text-center text-sm text-muted">Assign at least one resource above to set its access.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] border-collapse">
                   <thead>
                     <tr className={TABLE.head}>
-                      <th className={`${TABLE.th} w-56`}>{starter ? "Page" : "Resource"}</th>
+                      <th className={`${TABLE.th} w-56`}>Resource</th>
                       <th className={TABLE.th}>Access</th>
                     </tr>
                   </thead>
@@ -301,14 +317,14 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                             <div className="text-sm font-semibold text-ink">{p.title}</div>
                             <div className="text-[11px] text-muted">{p.group}</div>
                             <div className="mt-2">
-                              <Checkbox label="Select all" checked={knownCount(p.key) === ACTIONS.length} onChange={(v) => setAll(p.key, v)} />
+                              <Checkbox label="Select all" checked={knownCount(p.key) === actionsFor(p.key).length} onChange={(v) => setAll(p.key, v)} />
                             </div>
                             {count === 0 && <p className="mt-1.5 text-xs font-semibold text-amber-800">Pick at least one</p>}
                           </td>
                           <td className="px-4 py-4">
                             <div className="grid grid-cols-3 gap-x-6 gap-y-3 lg:grid-cols-4">
-                              {ACTIONS.map((a) => (
-                                <Checkbox key={a} label={actionLabel(a)} checked={has(p.key, a)} onChange={(v) => toggle(p.key, a, v)} />
+                              {actionsFor(p.key).map((a) => (
+                                <Checkbox key={a} label={defined ? a : actionLabel(a)} checked={has(p.key, a)} onChange={(v) => toggle(p.key, a, v)} />
                               ))}
                               {extra.map((a) => (
                                 <Checkbox key={a} label={a} checked onChange={(v) => toggle(p.key, a, v)} />

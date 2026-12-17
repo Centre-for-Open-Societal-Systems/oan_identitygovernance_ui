@@ -3,8 +3,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { DEFAULT_FEATURES, type Features } from "@/lib/features";
 
-type Session = { username: string; features: Features; loaded: boolean };
-const EMPTY: Session = { username: "", features: DEFAULT_FEATURES, loaded: false };
+type Session = { username: string; roles: string[]; features: Features; loaded: boolean };
+const EMPTY: Session = { username: "", roles: [], features: DEFAULT_FEATURES, loaded: false };
 const SessionContext = createContext<Session>(EMPTY);
 
 /** Loads the signed-in operator and this deployment's feature switches from GET /api/auth/me. */
@@ -19,6 +19,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const body = res.ok ? await res.json().catch(() => ({})) : {};
       setSession({
         username: body.username ?? "",
+        roles: Array.isArray(body.roles) ? body.roles : [],
         features: { ...DEFAULT_FEATURES, ...(body.features ?? {}) },
         loaded: true,
       });

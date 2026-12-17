@@ -53,19 +53,51 @@ export function parsePermissions(body: unknown): Permission[] {
     if (!isObject(p)) continue;
     const resource = pickString(p, "resource", "module", "page");
     if (!resource) continue;
+    const permlevel = typeof p.permlevel === "number" && p.permlevel > 0 ? p.permlevel : undefined;
     const action = pickString(p, "action");
-    if (action) out.push({ resource, action });
-    if (Array.isArray(p.actions)) for (const a of p.actions) if (typeof a === "string") out.push({ resource, action: a });
+    if (action) out.push(permlevel !== undefined ? { resource, action, permlevel } : { resource, action });
+    if (Array.isArray(p.actions)) {
+      for (const a of p.actions) {
+        if (typeof a === "string") out.push(permlevel !== undefined ? { resource, action: a, permlevel } : { resource, action: a });
+      }
+    }
   }
   return out;
 }
 
-/** GET …/roles/{role}/permissions, read from the application's admin API. */
-export async function getRolePermissions(realm: string, clientId: string, role: string): Promise<PermissionMap> {
-  return toPermissionMap(parsePermissions(await rbacGet<unknown>(ENDPOINTS.applications.roles.permissions(realm, clientId, role))));
+/** GET …/roles/{role}/permissions, raw list including any non-zero permlevel entries. */
+export async function getRolePermissionList(realm: string, clientId: string, role: string): Promise<Permission[]> {
+  return parsePermissions(await rbacGet<unknown>(ENDPOINTS.applications.roles.permissions(realm, clientId, role)));
 }
 
-/** POST …/roles/{role}/permissions { permissions: [{ resource, action }] }: replaces the role's permissions. */
-export async function setRolePermissions(realm: string, clientId: string, role: string, perms: PermissionMap): Promise<void> {
-  await rbacPost(ENDPOINTS.applications.roles.permissions(realm, clientId, role), { permissions: toPermissionList(perms) });
+/** GET …/roles/{role}/permissions, read from the application's admin API (permlevel 0). */
+export async function getRolePermissions(realm: string, clientId: string, role: string): Promise<PermissionMap> {
+  return toPermissionMap((await getRolePermissionList(realm, clientId, role)).filter((p) => !p.permlevel));
+}
+
+/** POST …/roles/{role}/permissions { permissions: [{ resource, action, permlevel? }] }: replaces the role's permissions. */
+export async function setRolePermissions(
+  realm: string,
+  clientId: string,
+  role: string,
+  perms: PermissionMap,
+  preservedPermlevels: Permission[] = [],
+): Promise<void> {
+  await rbacPost(ENDPOINTS.applications.roles.permissions(realm, clientId, role), {
+    permissions: [...toPermissionList(perms), ...preservedPermlevels],
+  });
+}
+
+/** What a role can be given on an application: `defined` is the registry's IAM permissions, null for a service. */
+export type PermissionCatalogue = { defined: PermissionMap | null; actions: string[] };
+
+/**
+ * GET /applications/{realm}/{client_id}/permissions/catalogue. A registry answers with the permissions IAM defines,
+ * the only ones a role can be given. A service has no such list and answers with the rights it stores (`actions`).
+ */
+export async function getPermissionCatalogue(realm: string, clientId: string): Promise<PermissionCatalogue> {
+  const body = await rbacGet<unknown>(ENDPOINTS.applications.permissionCatalogue(realm, clientId));
+  if (!isObject(body)) return { defined: null, actions: [] };
+  const actions = Array.isArray(body.actions) ? body.actions.filter((a): a is string => typeof a === "string") : [];
+  return { defined: body.source === "iam" ? toPermissionMap(parsePermissions(body)) : null, actions };
 }
