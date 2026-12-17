@@ -22,8 +22,9 @@ export async function GET(request: NextRequest) {
   const body = upstream?.ok ? ((await upstream.json().catch(() => null))?.response_body ?? {}) : {};
   const claims = decodeJwt(token);
   const username = str(body.preferred_username) ?? str(body.username) ?? str(claims.preferred_username) ?? "operator";
+  const roles = Array.isArray(body.roles) ? body.roles.filter((r: unknown): r is string => typeof r === "string") : [];
 
-  const res = NextResponse.json({ username, features: FEATURES });
+  const res = NextResponse.json({ username, roles, features: FEATURES });
   if (session.refreshed) setTokenCookies(res, session.refreshed);
   return res;
 }

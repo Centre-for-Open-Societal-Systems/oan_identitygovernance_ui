@@ -1,6 +1,6 @@
 "use client";
 
-import { FormRow } from "@/components/ui";
+import { FormRow, SelectChevron } from "@/components/ui";
 import { DEFAULT_APPLICATION_KIND, KNOWN_APPLICATION_KINDS } from "../types";
 
 export type ApplicationForm = {
@@ -34,7 +34,9 @@ export function generalErrors(f: ApplicationForm): Partial<Record<keyof Applicat
   if (!f.clientId.trim()) return { clientId: "Client ID is required" };
   if (/\s/.test(f.clientId.trim())) return { clientId: "Client ID cannot contain spaces" };
   if (!f.kind.trim()) return { kind: "Kind is required" };
-  if (/\s/.test(f.kind.trim())) return { kind: "Kind cannot contain spaces" };
+  if (!(KNOWN_APPLICATION_KINDS as readonly string[]).includes(f.kind.trim())) {
+    return { kind: `Kind must be one of: ${KNOWN_APPLICATION_KINDS.join(", ")}` };
+  }
   return {};
 }
 
@@ -71,20 +73,24 @@ export function GeneralFields({ f, set, errors = {}, readOnly }: Props) {
         />
         {errorText(errors.clientId)}
       </FormRow>
-      <FormRow label="Kind" required help="What sort of application this is, e.g. 'service'. The client list can be filtered by it.">
-        <input
-          className={readOnly ? "kc-input cursor-not-allowed bg-surface text-muted" : "kc-input"}
-          value={f.kind}
-          readOnly={readOnly}
-          list={readOnly ? undefined : "application-kinds"}
-          onChange={(e) => set({ kind: e.target.value })}
-        />
-        {!readOnly && (
-          <datalist id="application-kinds">
-            {KNOWN_APPLICATION_KINDS.map((k) => (
-              <option key={k} value={k} />
-            ))}
-          </datalist>
+      <FormRow label="Kind" required help="What sort of application this is ('service' or 'registry'). The client list can be filtered by it.">
+        {readOnly ? (
+          <input className="kc-input cursor-not-allowed bg-surface text-muted" value={f.kind} readOnly />
+        ) : (
+          <div className="relative">
+            <select
+              className="kc-input cursor-pointer appearance-none pr-9"
+              value={f.kind}
+              onChange={(e) => set({ kind: e.target.value })}
+            >
+              {KNOWN_APPLICATION_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+            <SelectChevron />
+          </div>
         )}
         {errorText(errors.kind)}
       </FormRow>
