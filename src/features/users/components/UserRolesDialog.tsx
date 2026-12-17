@@ -245,7 +245,7 @@ export function UserRolesDialog({
             </div>
           ) : !editing ? (
             data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">This user has no clients or roles assigned.</p>
+              <p className="py-8 text-center text-sm text-muted">This user has no direct client roles assigned (group roles are managed under Groups).</p>
             ) : (
               <div className="overflow-hidden rounded-lg border border-line">
                 <table className="w-full border-collapse">
