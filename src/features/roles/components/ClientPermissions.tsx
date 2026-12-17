@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { Button, Checkbox, SelectChevron, TABLE } from "@/components/ui";
 import { mapLimit } from "@/lib/async";
-import { type Role, getPermissionCatalogue, getRolePermissions, listRoles, setRolePermissions } from "../api";
+import { type PermissionCatalogue, type Role, getPermissionCatalogue, getRolePermissions, listRoles, setRolePermissions } from "../api";
 import {
   ACTIONS,
   MODULES,
@@ -40,16 +40,17 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   const [newResource, setNewResource] = useState("");
   const [catalogue, setCatalogue] = useState<string[] | null>(null);
   // resource -> actions IAM defines; null when the application has no such list, undefined while loading.
-  const [defined, setDefined] = useState<PermissionMap | null | undefined>(undefined);
+  const [catalogueOf, setCatalogueOf] = useState<PermissionCatalogue | undefined>(undefined);
+  const defined = catalogueOf?.defined;
 
   useEffect(() => {
     let cancelled = false;
     getPermissionCatalogue(realm, clientId)
-      .then((c) => !cancelled && setDefined(c))
+      .then((c) => !cancelled && setCatalogueOf(c))
       .catch((e) => {
         if (cancelled) return;
         alert("error", `Could not load the permissions: ${(e as Error).message}`);
-        setDefined(null);
+        setCatalogueOf({ defined: null, actions: [] });
       });
     return () => {
       cancelled = true;
@@ -72,7 +73,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
 
   // The client's resource catalogue: every resource any of its roles holds, read from the API.
   useEffect(() => {
-    if (!roles || defined === undefined) return;
+    if (!roles || catalogueOf === undefined) return;
     if (defined) return;
     let cancelled = false;
     mapLimit(roles, 4, (r) => getRolePermissions(realm, clientId, r.name).catch(() => ({}) as PermissionMap)).then((maps) => {
@@ -82,7 +83,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
     return () => {
       cancelled = true;
     };
-  }, [realm, clientId, roles, defined]);
+  }, [realm, clientId, roles, catalogueOf, defined]);
 
   useEffect(() => {
     if (!selected) return;
@@ -101,7 +102,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
 
   const base = selected && loaded?.role === selected ? loaded.perms : null;
   const resources = defined ? Object.keys(defined).sort((a, b) => a.localeCompare(b)) : catalogue;
-  const loading = !!selected && (base === null || resources === null || defined === undefined);
+  const loading = !!selected && (base === null || resources === null || catalogueOf === undefined);
   const perms = edits?.role === selected ? edits.perms : base ?? {};
   const dirty = !!base && JSON.stringify(normalize(perms)) !== JSON.stringify(normalize(base));
 
@@ -109,7 +110,8 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   // Only when no role of the client holds any permission yet is the DA portal's page list offered as a starter.
   const starter = !defined && resources !== null && resources.length === 0;
   // The actions a resource can be given: only what IAM defines for it, else the fixed set.
-  const actionsFor = (page: string): readonly string[] => (defined ? (defined[page] ?? []) : ACTIONS);
+  const serviceActions = catalogueOf?.actions.length ? catalogueOf.actions : ACTIONS;
+  const actionsFor = (page: string): readonly string[] => (defined ? (defined[page] ?? []) : serviceActions);
   const noun = starter ? "pages" : "resources";
   const pages: Module[] = starter
     ? [
@@ -334,7 +336,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                           <td className="px-4 py-4">
                             <div className="grid grid-cols-3 gap-x-6 gap-y-3 lg:grid-cols-4">
                               {actionsFor(p.key).map((a) => (
-                                <Checkbox key={a} label={defined ? a : actionLabel(a as (typeof ACTIONS)[number])} checked={has(p.key, a)} onChange={(v) => toggle(p.key, a, v)} />
+                                <Checkbox key={a} label={defined ? a : actionLabel(a)} checked={has(p.key, a)} onChange={(v) => toggle(p.key, a, v)} />
                               ))}
                               {extra.map((a) => (
                                 <Checkbox key={a} label={a} checked onChange={(v) => toggle(p.key, a, v)} />

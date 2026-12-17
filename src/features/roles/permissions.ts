@@ -4,23 +4,27 @@
 // mirrors the DA portal's navigation (oan_da_app_ui/src/lib/rbac.ts) and backs the "Use <role> pages" shortcut.
 // Resources an application already holds that are not in the catalogue are listed under "Other".
 
+// The rights a service stores for a role, in display order. The service reports its own list (`actions` of the
+// permission catalogue); this one is only the fallback for a service that does not.
 export const ACTIONS = [
   "select",
   "read",
   "write",
   "create",
   "delete",
+  "submit",
+  "cancel",
+  "amend",
   "print",
   "email",
   "report",
   "import",
   "export",
   "share",
-  "mask",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
-export const actionLabel = (a: Action) => a.charAt(0).toUpperCase() + a.slice(1);
+export const actionLabel = (a: string) => a.charAt(0).toUpperCase() + a.slice(1);
 
 /** The five portal roles, as the DA portal names them. */
 export const PORTAL_ROLES = ["DA", "Supervisor", "Executive", "Admin", "CommsOfficer"] as const;
