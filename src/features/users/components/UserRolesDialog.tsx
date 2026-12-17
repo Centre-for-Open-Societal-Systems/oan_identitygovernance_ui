@@ -94,8 +94,10 @@ export function UserRolesDialog({
   function startEdit() {
     const m = new Map<string, string[]>();
     for (const c of data ?? []) {
-      m.set(c.clientId, [...c.roles]);
-      loadRoles(c.clientId);
+      if (c.roles.length > 0) {
+        m.set(c.clientId, [...c.roles]);
+        loadRoles(c.clientId);
+      }
     }
     setPicked(m);
     setFilter("");
@@ -126,9 +128,9 @@ export function UserRolesDialog({
     if (missingRole || rolesLoading) return;
     setBusy(true);
     try {
-      const ids = new Set([...(data ?? []).map((c) => c.clientId), ...picked.keys()]);
-      // One call: the service makes the user's roles in each client exactly these, after checking every name.
-      await setUserRoles(realm, user.id, [...ids].map((clientId) => ({ client_id: clientId, roles: picked.get(clientId) ?? [] })));
+      const directIds = new Set([...(data ?? []).filter((c) => c.roles.length > 0).map((c) => c.clientId), ...picked.keys()]);
+      // One call: the service makes the user's direct roles in each client exactly these, after checking every name.
+      await setUserRoles(realm, user.id, [...directIds].map((clientId) => ({ client_id: clientId, roles: picked.get(clientId) ?? [] })));
       setData(await load());
       setEditing(false);
       onSaved?.();
@@ -239,7 +241,7 @@ export function UserRolesDialog({
             </div>
           ) : !editing ? (
             data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">This user has no clients or roles assigned.</p>
+              <p className="py-8 text-center text-sm text-muted">This user has no direct client roles assigned (group roles are managed under Groups).</p>
             ) : (
               <div className="overflow-hidden rounded-lg border border-line">
                 <table className="w-full border-collapse">

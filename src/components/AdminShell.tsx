@@ -25,9 +25,16 @@ function pageTitle(pathname: string) {
   return "Clients";
 }
 
+function roleLabel(roles: string[]) {
+  if (roles.some((r) => r.startsWith("manage-") || r === "realm-admin")) return "RBAC Admin";
+  if (roles.length > 0) return "Read-only";
+  return "Operator";
+}
+
 function Header({ onToggle, navOpen }: { onToggle: () => void; navOpen: boolean }) {
-  const { username } = useSession();
+  const { username, roles } = useSession();
   const pathname = usePathname();
+  const label = roleLabel(roles);
   async function signOut() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.location.href = "/login";
@@ -56,7 +63,7 @@ function Header({ onToggle, navOpen }: { onToggle: () => void; navOpen: boolean 
             </span>
             <span className="hidden text-left sm:block">
               <span className="block text-sm font-semibold leading-tight text-ink">{username || "…"}</span>
-              <span className="block text-xs text-muted">Superadmin</span>
+              <span className="block text-xs text-muted">{label}</span>
             </span>
           </button>
         )}
@@ -68,7 +75,8 @@ function Header({ onToggle, navOpen }: { onToggle: () => void; navOpen: boolean 
 function Sidebar({ realm, open }: { realm: string; open: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { username } = useSession();
+  const { username, roles } = useSession();
+  const label = roleLabel(roles);
   const [realms, setRealms] = useState<string[]>([realm]);
 
   useEffect(() => {
@@ -149,7 +157,7 @@ function Sidebar({ realm, open }: { realm: string; open: boolean }) {
           {open && (
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold text-white">{username || "…"}</p>
-              <p className="truncate text-[11px] text-sidebar-subtext">Superadmin · {realm}</p>
+              <p className="truncate text-[11px] text-sidebar-subtext">{label} · {realm}</p>
             </div>
           )}
         </div>

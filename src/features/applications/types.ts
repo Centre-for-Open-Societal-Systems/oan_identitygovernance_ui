@@ -1,8 +1,8 @@
 /** Kind assumed when the service sends none, and the default for new applications (the Postman collection's app_kind). */
 export const DEFAULT_APPLICATION_KIND = "service";
 
-/** Kinds offered as suggestions in the forms. The service may accept others; the field stays free text. */
-export const KNOWN_APPLICATION_KINDS = [DEFAULT_APPLICATION_KIND] as const;
+/** Kinds accepted by the central RBAC service (AppKind = "service" | "registry"). */
+export const KNOWN_APPLICATION_KINDS = ["service", "registry"] as const;
 
 /** An application registered with the RBAC service: a Keycloak client plus the admin API that owns its roles. */
 export type Application = {
