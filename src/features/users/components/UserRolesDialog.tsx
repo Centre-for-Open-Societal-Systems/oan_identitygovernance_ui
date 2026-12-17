@@ -5,7 +5,7 @@ import { useAlert } from "@/components/alerts";
 import { Button, TABLE } from "@/components/ui";
 import { type Application, listApplications } from "@/features/applications";
 import { type Role, listRoles } from "@/features/roles";
-import { getUserRoles, grantRole, revokeRole } from "../api";
+import { getUserRoles, setUserRoles } from "../api";
 import type { User, UserClientRoles } from "../types";
 
 const tag =
@@ -127,14 +127,8 @@ export function UserRolesDialog({
     setBusy(true);
     try {
       const ids = new Set([...(data ?? []).map((c) => c.clientId), ...picked.keys()]);
-      for (const clientId of ids) {
-        const had = held(clientId);
-        const want = picked.get(clientId) ?? [];
-        if (canRevoke) {
-          for (const name of had.filter((h) => !want.includes(h))) await revokeRole(realm, user.id, { client_id: clientId, name });
-        }
-        for (const name of want.filter((w) => !had.includes(w))) await grantRole(realm, user.id, { client_id: clientId, name });
-      }
+      // One call: the service makes the user's roles in each client exactly these, after checking every name.
+      await setUserRoles(realm, user.id, [...ids].map((clientId) => ({ client_id: clientId, roles: picked.get(clientId) ?? [] })));
       setData(await load());
       setEditing(false);
       onSaved?.();
