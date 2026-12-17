@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+/* Height breakpoints for full-screen layouts (auth pages): laptops with short viewports and very short screens */
+@custom-variant short (@media (max-height: 820px));
+@custom-variant tiny (@media (max-height: 680px));
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  /* Colors: use these tokens (text-ink, bg-surface, border-line …), never raw hex in class names.
+     A new color gets a token here first. */
+
+  /* Brand — matches the Grievance Management portal so the OpenAgriNet apps share one look */
+  --color-brand-green: #16a34a;
+  --color-brand-green-dark: #10883c;
+  --color-brand-green-bright: #0b8535; /* active nav pill, accents */
+  --color-brand-green-deep: #0e3b25; /* sidebar, tooltips */
+  --color-brand-gold: #e3b755;
+  --color-brand-wash: #f0fdf4; /* selected rows, soft green panels */
+  --color-brand-mint: #ecfdf3;
+  --color-brand-tint: #e6f4ea; /* icon tiles, verified pills */
+  --color-brand-border-soft: #dcfce7;
+  --color-brand-border: #99e8b5;
+
+  /* Sidebar */
+  --color-sidebar-line: #184d31;
+  --color-sidebar-hover: #144f33;
+  --color-sidebar-text: #a3cca8;
+  --color-sidebar-subtext: #91bf8a;
+  --color-sidebar-scrollbar: #2a6a47; /* lighter than the sidebar so the thumb stands out */
+
+  /* Text */
+  --color-ink: #1e293b; /* headings and primary text */
+  --color-ink-soft: #4a5568; /* body copy */
+  --color-muted: #64748b; /* secondary text, labels */
+  --color-subtle: #94a3b8; /* hints, timestamps, placeholders */
+
+  /* Surfaces and lines */
+  --color-page: #f3f4f6; /* app background behind the cards */
+  --color-surface: #f8fafc; /* table headers, input fills */
+  --color-surface-alt: #fafbfc;
+  --color-line: #e5e7eb; /* input borders */
+  --color-line-soft: #f1f3f4; /* row dividers, card borders */
+
+  /* Card elevation (Grievance portal cards) */
+  --shadow-card: 0px 4px 6px -1px rgba(0, 0, 0, 0.05), 0px 2px 4px -1px rgba(0, 0, 0, 0.03);
+
+  /* Status */
+  --color-danger: #dc2626;
+  --color-danger-wash: #fff1f1;
+  --color-danger-tint: #feecec;
+  --color-danger-border: #fcc4c4;
+  --color-warning-wash: #fff7eb;
+  --color-warning-border: #fcd9a8;
+  --color-warning-border-strong: #f5c48b;
+  --color-success-ink: #0f5132;
+  --color-info-tint: #e6f0fd;
+  --color-violet-tint: #f1eafe;
+  /* Beneficiary segment cards (panel wash + left accent) */
+  --color-segment-green-wash: #e8f5e9;
+  --color-segment-green: #2e7d32;
+  --color-segment-blue-wash: #e3f2fd;
+  --color-segment-blue: #1565c0;
+  --color-segment-orange-wash: #fff3e0;
+  --color-segment-orange: #ef6c00;
+  --color-segment-purple-wash: #f3e5f5;
+  --color-segment-purple: #6a1b9a;
+
+  /* Tailwind palette shades in use, pinned to their exact v3 hex (v4 defaults are OKLCH and render slightly differently). */
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-900: #0f172a;
+  --color-gray-100: #f3f4f6;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-zinc-50: #fafafa;
+  --color-red-50: #fef2f2;
+  --color-red-200: #fecaca;
+  --color-red-500: #ef4444;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-orange-50: #fff7ed;
+  --color-orange-100: #ffedd5;
+  --color-orange-200: #fed7aa;
+  --color-orange-500: #f97316;
+  --color-orange-600: #ea580c;
+  --color-orange-700: #c2410c;
+  --color-orange-800: #9a3412;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-yellow-50: #fefce8;
+  --color-yellow-100: #fef9c3;
+  --color-yellow-600: #ca8a04;
+  --color-yellow-700: #a16207;
+  --color-green-100: #dcfce7;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-600: #059669;
+  --color-emerald-800: #065f46;
+  --color-cyan-50: #ecfeff;
+  --color-cyan-200: #a5f3fc;
+  --color-cyan-600: #0891b2;
+  --color-cyan-700: #0e7490;
+  --color-blue-50: #eff6ff;
+  --color-blue-100: #dbeafe;
+  --color-blue-200: #bfdbfe;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-blue-700: #1d4ed8;
+  --color-blue-900: #1e3a8a;
+  --color-indigo-50: #eef2ff;
+  --color-indigo-600: #4f46e5;
+  --color-violet-50: #f5f3ff;
+  --color-violet-100: #ede9fe;
+  --color-violet-200: #ddd6fe;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --color-violet-700: #6d28d9;
+  --color-purple-100: #f3e8ff;
+
+  /* Entrance animations shared by modals, dropdown panels, banners and confirmation ticks */
+  --animate-fade-in: fade-in 160ms ease-out both;
+  --animate-pop-in: pop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-dropdown-in: dropdown-in 150ms ease-out both;
+  --animate-slide-down: slide-down 220ms ease-out both;
+  --animate-check-pop: check-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+  /* Sign-in / register card swapping in on the auth pages */
+  --animate-card-in: card-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes dropdown-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slide-down {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes check-pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    70% { opacity: 1; transform: scale(1.08); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+}
+
+/* Respect the OS "reduce motion" setting everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Scrolls when it must (small screens) but never shows a scrollbar */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom Green Scrollbar */
+.green-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.green-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.green-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--color-brand-green);
+  border-radius: 4px;
+}
+.green-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-green) transparent;
+}
+
+/* Sidebar Specific Scrollbar */
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--color-sidebar-scrollbar);
+  border-radius: 4px;
+}
+.sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-sidebar-scrollbar) transparent;
+}
+
+/* Browser autofill paints inputs pale blue; keep them white with the normal text colour, like every other field. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px white inset;
+  -webkit-text-fill-color: var(--color-zinc-900);
+  caret-color: var(--color-zinc-900);
+  transition: background-color 9999s ease-out;
+}
+
+/* Date Input Calendar Icon */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+input[type="date"]:hover::-webkit-calendar-picker-indicator {
+  opacity: 1;
+}
+
+/* A field whose note is an error: the control itself turns red too, whatever kind it is (see FormField). */
+.field-invalid input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.field-invalid textarea,
+.field-invalid [role="combobox"] {
+  border-color: var(--color-danger);
+}
+
+/* Form control used by the Keycloak forms — same look as the DA portal's Input. */
+@layer components {
+  .kc-input {
+    @apply h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-zinc-900 outline-none transition-all duration-150 placeholder:text-zinc-400 hover:border-brand-green hover:ring-1 hover:ring-brand-green/20 focus:border-brand-green focus:ring-2 focus:ring-brand-green/20;
+  }
+  textarea.kc-input {
+    @apply h-auto py-2;
+  }
+  .kc-input:disabled {
+    @apply cursor-not-allowed bg-zinc-50 text-muted hover:border-gray-200 hover:ring-0;
+  }
+}
