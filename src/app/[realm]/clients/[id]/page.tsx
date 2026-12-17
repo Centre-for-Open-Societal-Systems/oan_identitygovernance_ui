@@ -145,7 +145,7 @@ function ClientDetails() {
         </Card>
       ) : (
         <Card>
-          <ClientPermissions realm={realm} clientId={clientId} appKind={app.kind} />
+          <ClientPermissions realm={realm} clientId={clientId} />
         </Card>
       )}
 

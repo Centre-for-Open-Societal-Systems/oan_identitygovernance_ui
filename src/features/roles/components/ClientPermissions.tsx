@@ -24,9 +24,8 @@ type Loaded = { role: string; perms: PermissionMap; preserved: Permission[] };
  * and the actions are set against each one. Read from and saved to the application's admin API through
  * GET/POST /applications/{realm}/{client_id}/roles/{role}/permissions as [{ resource, action }].
  */
-export function ClientPermissions({ realm, clientId, appKind = "service" }: { realm: string; clientId: string; appKind?: string }) {
+export function ClientPermissions({ realm, clientId }: { realm: string; clientId: string }) {
   const alert = useAlert();
-  const isRegistry = appKind === "registry";
   const [roles, setRoles] = useState<Role[] | null>(null);
   const [selected, setSelected] = useState("");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -34,7 +33,7 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
   const [saving, setSaving] = useState(false);
   const [newResource, setNewResource] = useState("");
   const [catalogueMap, setCatalogueMap] = useState<PermissionMap | null>(null);
-  const [serviceActions, setServiceActions] = useState<string[]>([]);
+  const [sharedActions, setSharedActions] = useState<string[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,15 +55,8 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
     listApplicationPermissions(realm, clientId)
       .then(({ permissions: list, actions }) => {
         if (cancelled) return;
-        if (actions) setServiceActions(actions);
-        if (list.length > 0 || isRegistry) {
-          setCatalogueMap(toPermissionMap(list.filter((p) => !p.permlevel)));
-          return;
-        }
-        if (!roles) return;
-        mapLimit(roles, 4, (r) => getRolePermissionList(realm, clientId, r.name).catch(() => [] as Permission[])).then((lists) => {
-          if (!cancelled) setCatalogueMap(toPermissionMap(lists.flat().filter((p) => !p.permlevel)));
-        });
+        setSharedActions(actions ?? null);
+        setCatalogueMap(toPermissionMap(list.filter((p) => !p.permlevel)));
       })
       .catch(() => {
         if (cancelled || !roles) return;
@@ -75,7 +67,7 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
     return () => {
       cancelled = true;
     };
-  }, [realm, clientId, isRegistry, roles]);
+  }, [realm, clientId, roles]);
 
   useEffect(() => {
     if (!selected) return;
@@ -112,11 +104,12 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
   const assigned = pages.filter((p) => p.key in perms);
   const noAccess = assigned.filter((p) => perms[p.key].length === 0);
 
+  const hasSharedActions = sharedActions !== null;
   const actionsFor = (resource: string): string[] => {
-    if (isRegistry) {
-      return sortActions([...(catalogueMap?.[resource] ?? []), ...(perms[resource] ?? [])]);
+    if (hasSharedActions) {
+      return sortActions([...sharedActions, ...(catalogueMap?.[resource] ?? []), ...(perms[resource] ?? [])], sharedActions);
     }
-    return sortActions([...serviceActions, ...(catalogueMap?.[resource] ?? []), ...(perms[resource] ?? [])], serviceActions);
+    return sortActions([...(catalogueMap?.[resource] ?? []), ...(perms[resource] ?? [])]);
   };
 
   const setPerms = (fn: (p: PermissionMap) => PermissionMap) => setEdits({ role: selected, perms: fn(perms) });
@@ -127,7 +120,13 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
         if (on) {
           if (!(k in n)) {
             const avail = catalogueMap?.[k] ?? [];
-            n[k] = isRegistry ? (avail.length === 1 ? [avail[0]] : []) : [...DEFAULT_ACCESS];
+            n[k] = hasSharedActions
+              ? sharedActions.includes("read")
+                ? [...DEFAULT_ACCESS]
+                : []
+              : avail.length === 1
+                ? [avail[0]]
+                : [];
           }
         } else {
           delete n[k];
@@ -246,7 +245,7 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
                   {assigned.length} of {pages.length} {noun} assigned to <b className="text-ink">{selected}</b>.
                 </p>
               </div>
-              {!isRegistry && (
+              {hasSharedActions && (
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     className="kc-input h-8 w-48 text-[13px]"
@@ -264,9 +263,9 @@ export function ClientPermissions({ realm, clientId, appKind = "service" }: { re
             </div>
             {pages.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-                {isRegistry
-                  ? "No permissions defined in IAM for this registry yet."
-                  : "No resources found on this client yet. Add a resource name above to assign permissions."}
+                {hasSharedActions
+                  ? "No resources found on this client yet. Add a resource name above to assign permissions."
+                  : "No permissions defined for this application yet."}
               </p>
             ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
