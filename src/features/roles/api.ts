@@ -26,9 +26,12 @@ export async function listRoles(realm: string, clientId: string): Promise<Role[]
 /**
  * POST /applications/{realm}/{client_id}/roles/create. The service creates the role in the application's admin API
  * and its Keycloak client role; it answers 502 SERVICE_UNREACHABLE when that admin API is down.
+ * The description is sent only when given.
  */
-export async function createRole(realm: string, clientId: string, input: { name: string }): Promise<void> {
-  await rbacPost(ENDPOINTS.applications.roles.create(realm, clientId), { name: input.name.trim() });
+export async function createRole(realm: string, clientId: string, input: { name: string; description?: string }): Promise<void> {
+  const body: Record<string, string> = { name: input.name.trim() };
+  if (input.description?.trim()) body.description = input.description.trim();
+  await rbacPost(ENDPOINTS.applications.roles.create(realm, clientId), body);
 }
 
 /** POST /applications/{realm}/{client_id}/roles/{role}/delete (removes it in the application and in Keycloak). */

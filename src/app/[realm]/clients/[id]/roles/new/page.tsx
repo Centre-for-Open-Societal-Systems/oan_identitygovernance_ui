@@ -17,6 +17,7 @@ export default function CreateRolePage() {
   const rolesHref = `${clientsHref}/${encodeURIComponent(clientId)}?tab=roles`;
 
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -28,7 +29,7 @@ export default function CreateRolePage() {
     setError("");
     setSaving(true);
     try {
-      await createRole(realm, clientId, { name });
+      await createRole(realm, clientId, { name, description });
       alert("success", "Role created");
       router.push(rolesHref);
     } catch (e) {
@@ -64,6 +65,9 @@ export default function CreateRolePage() {
               autoFocus
             />
             {error && <p className="mt-1.5 text-xs font-medium text-danger">{error}</p>}
+          </FormRow>
+          <FormRow label="Description" alignTop>
+            <textarea className="kc-input min-h-[88px] resize-y" value={description} onChange={(e) => setDescription(e.target.value)} />
           </FormRow>
         </div>
         <div className="mt-8 flex justify-end gap-2.5 border-t border-line-soft pt-4">
