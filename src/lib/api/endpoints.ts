@@ -24,6 +24,8 @@ export const ENDPOINTS = {
     disable: (realm: string, clientId: string) => `${app(realm, clientId)}/disable`,
     /** POST */
     enable: (realm: string, clientId: string) => `${app(realm, clientId)}/enable`,
+    /** GET: { source: "iam" | "fixed", permissions: [{ resource, action }] }, what a registry defines in IAM. */
+    permissionCatalogue: (realm: string, clientId: string) => `${app(realm, clientId)}/permissions/catalogue`,
     roles: {
       /** GET: live from Keycloak. */
       list: (realm: string, clientId: string) => `${app(realm, clientId)}/roles/list`,

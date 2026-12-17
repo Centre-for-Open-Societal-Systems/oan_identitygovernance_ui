@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { Button, Checkbox, SelectChevron, TABLE } from "@/components/ui";
 import { mapLimit } from "@/lib/async";
-import { type Role, getRolePermissions, listRoles, setRolePermissions } from "../api";
+import { type Role, getPermissionCatalogue, getRolePermissions, listRoles, setRolePermissions } from "../api";
 import {
   ACTIONS,
   MODULES,
@@ -18,9 +18,8 @@ import {
   sortActions,
 } from "../permissions";
 
-/** Access a resource gets when it is first assigned to a role. */
-const DEFAULT_ACCESS: string[] = ["read"];
-const KNOWN = ACTIONS as readonly string[];
+/** Access a resource gets when it is first assigned to a role, where it is defined. */
+const DEFAULT_ACCESS: string[] = ["read", "view"];
 
 type Loaded = { role: string; perms: PermissionMap };
 
@@ -28,6 +27,8 @@ type Loaded = { role: string; perms: PermissionMap };
  * Roles are created on the client (Roles tab); here a role is picked, the resources it gets are assigned,
  * and the actions are set against each one. Read from and saved to the application's admin API through
  * GET/POST /applications/{realm}/{client_id}/roles/{role}/permissions as [{ resource, action }].
+ * A registry defines its permissions in IAM: only those are offered and none can be created here. An application
+ * with no such list (a service) offers every resource and the fixed set of ACTIONS.
  */
 export function ClientPermissions({ realm, clientId }: { realm: string; clientId: string }) {
   const alert = useAlert();
@@ -38,6 +39,22 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   const [saving, setSaving] = useState(false);
   const [newResource, setNewResource] = useState("");
   const [catalogue, setCatalogue] = useState<string[] | null>(null);
+  // resource -> actions IAM defines; null when the application has no such list, undefined while loading.
+  const [defined, setDefined] = useState<PermissionMap | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPermissionCatalogue(realm, clientId)
+      .then((c) => !cancelled && setDefined(c))
+      .catch((e) => {
+        if (cancelled) return;
+        alert("error", `Could not load the permissions: ${(e as Error).message}`);
+        setDefined(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [realm, clientId, alert]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +72,8 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
 
   // The client's resource catalogue: every resource any of its roles holds, read from the API.
   useEffect(() => {
-    if (!roles) return;
+    if (!roles || defined === undefined) return;
+    if (defined) return;
     let cancelled = false;
     mapLimit(roles, 4, (r) => getRolePermissions(realm, clientId, r.name).catch(() => ({}) as PermissionMap)).then((maps) => {
       if (cancelled) return;
@@ -64,7 +82,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
     return () => {
       cancelled = true;
     };
-  }, [realm, clientId, roles]);
+  }, [realm, clientId, roles, defined]);
 
   useEffect(() => {
     if (!selected) return;
@@ -82,13 +100,16 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   }, [realm, clientId, selected, alert]);
 
   const base = selected && loaded?.role === selected ? loaded.perms : null;
-  const loading = !!selected && (base === null || catalogue === null);
+  const resources = defined ? Object.keys(defined).sort((a, b) => a.localeCompare(b)) : catalogue;
+  const loading = !!selected && (base === null || resources === null || defined === undefined);
   const perms = edits?.role === selected ? edits.perms : base ?? {};
   const dirty = !!base && JSON.stringify(normalize(perms)) !== JSON.stringify(normalize(base));
 
   // Resources come from the API: everything the client's roles hold, plus any the operator adds here.
   // Only when no role of the client holds any permission yet is the DA portal's page list offered as a starter.
-  const starter = catalogue !== null && catalogue.length === 0;
+  const starter = !defined && resources !== null && resources.length === 0;
+  // The actions a resource can be given: only what IAM defines for it, else the fixed set.
+  const actionsFor = (page: string): readonly string[] => (defined ? (defined[page] ?? []) : ACTIONS);
   const noun = starter ? "pages" : "resources";
   const pages: Module[] = starter
     ? [
@@ -98,7 +119,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
           .sort()
           .map((k) => ({ key: k, title: k, group: "Other", roles: [] })),
       ]
-    : [...new Set([...(catalogue ?? []), ...Object.keys(perms)])]
+    : [...new Set([...(resources ?? []), ...Object.keys(perms)])]
         .sort((a, b) => a.localeCompare(b))
         .map((k) => ({ key: k, title: k, group: clientId, roles: [] }));
   const groups = [...new Set(pages.map((p) => p.group))];
@@ -113,7 +134,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
     setPerms((p) => {
       const n = { ...p };
       for (const k of keys) {
-        if (on) n[k] ??= [...DEFAULT_ACCESS];
+        if (on) n[k] ??= DEFAULT_ACCESS.filter((a) => actionsFor(k).includes(a));
         else delete n[k];
       }
       return n;
@@ -125,9 +146,10 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
       return { ...p, [page]: sortActions(on ? [...cur, a] : cur) };
     });
   // Actions this console does not know are kept as they are.
-  const others = (page: string) => (perms[page] ?? []).filter((a) => !KNOWN.includes(a));
-  const knownCount = (page: string) => (perms[page] ?? []).filter((a) => KNOWN.includes(a)).length;
-  const setAll = (page: string, on: boolean) => setPerms((p) => ({ ...p, [page]: sortActions([...(on ? KNOWN : []), ...others(page)]) }));
+  const others = (page: string) => (perms[page] ?? []).filter((a) => !actionsFor(page).includes(a));
+  const knownCount = (page: string) => (perms[page] ?? []).filter((a) => actionsFor(page).includes(a)).length;
+  const setAll = (page: string, on: boolean) =>
+    setPerms((p) => ({ ...p, [page]: sortActions([...(on ? actionsFor(page) : []), ...others(page)]) }));
 
   function addResource() {
     const key = newResource.trim();
@@ -224,17 +246,21 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  className="kc-input h-8 w-48 text-[13px]"
-                  placeholder="New resource name"
-                  aria-label="Add a resource no role holds yet"
-                  value={newResource}
-                  onChange={(e) => setNewResource(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addResource()}
-                />
-                <Button variant="outline" className="h-8 px-3 text-[13px]" onClick={addResource} disabled={!newResource.trim()}>
-                  Add
-                </Button>
+                {!defined && (
+                  <>
+                    <input
+                      className="kc-input h-8 w-48 text-[13px]"
+                      placeholder="New resource name"
+                      aria-label="Add a resource no role holds yet"
+                      value={newResource}
+                      onChange={(e) => setNewResource(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addResource()}
+                    />
+                    <Button variant="outline" className="h-8 px-3 text-[13px]" onClick={addResource} disabled={!newResource.trim()}>
+                      Add
+                    </Button>
+                  </>
+                )}
                 {portalRole && defaults.length > 0 && (
                   <Button
                     variant="brandOutline"
@@ -301,14 +327,14 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                             <div className="text-sm font-semibold text-ink">{p.title}</div>
                             <div className="text-[11px] text-muted">{p.group}</div>
                             <div className="mt-2">
-                              <Checkbox label="Select all" checked={knownCount(p.key) === ACTIONS.length} onChange={(v) => setAll(p.key, v)} />
+                              <Checkbox label="Select all" checked={knownCount(p.key) === actionsFor(p.key).length} onChange={(v) => setAll(p.key, v)} />
                             </div>
                             {count === 0 && <p className="mt-1.5 text-xs font-semibold text-amber-800">Pick at least one</p>}
                           </td>
                           <td className="px-4 py-4">
                             <div className="grid grid-cols-3 gap-x-6 gap-y-3 lg:grid-cols-4">
-                              {ACTIONS.map((a) => (
-                                <Checkbox key={a} label={actionLabel(a)} checked={has(p.key, a)} onChange={(v) => toggle(p.key, a, v)} />
+                              {actionsFor(p.key).map((a) => (
+                                <Checkbox key={a} label={defined ? a : actionLabel(a as (typeof ACTIONS)[number])} checked={has(p.key, a)} onChange={(v) => toggle(p.key, a, v)} />
                               ))}
                               {extra.map((a) => (
                                 <Checkbox key={a} label={a} checked onChange={(v) => toggle(p.key, a, v)} />

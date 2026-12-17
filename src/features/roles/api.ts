@@ -69,3 +69,13 @@ export async function getRolePermissions(realm: string, clientId: string, role: 
 export async function setRolePermissions(realm: string, clientId: string, role: string, perms: PermissionMap): Promise<void> {
   await rbacPost(ENDPOINTS.applications.roles.permissions(realm, clientId, role), { permissions: toPermissionList(perms) });
 }
+
+/**
+ * GET /applications/{realm}/{client_id}/permissions/catalogue. A registry answers with the permissions IAM defines,
+ * the only ones a role can be given; null means the application has no such list (a service grants fixed rights).
+ */
+export async function getPermissionCatalogue(realm: string, clientId: string): Promise<PermissionMap | null> {
+  const body = await rbacGet<unknown>(ENDPOINTS.applications.permissionCatalogue(realm, clientId));
+  if (!isObject(body) || body.source !== "iam") return null;
+  return toPermissionMap(parsePermissions(body));
+}
