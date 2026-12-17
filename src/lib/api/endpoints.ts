@@ -24,6 +24,8 @@ export const ENDPOINTS = {
     disable: (realm: string, clientId: string) => `${app(realm, clientId)}/disable`,
     /** POST */
     enable: (realm: string, clientId: string) => `${app(realm, clientId)}/enable`,
+    /** GET: all permissions defined by the application. */
+    permissions: (realm: string, clientId: string) => `${app(realm, clientId)}/permissions`,
     roles: {
       /** GET: live from Keycloak. */
       list: (realm: string, clientId: string) => `${app(realm, clientId)}/roles/list`,

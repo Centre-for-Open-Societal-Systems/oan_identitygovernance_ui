@@ -20,7 +20,7 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
-export const actionLabel = (a: Action) => a.charAt(0).toUpperCase() + a.slice(1);
+export const actionLabel = (a: string) => a.charAt(0).toUpperCase() + a.slice(1);
 
 /** The five portal roles, as the DA portal names them. */
 export const PORTAL_ROLES = ["DA", "Supervisor", "Executive", "Admin", "CommsOfficer"] as const;
@@ -99,10 +99,10 @@ export type Permission = { resource: string; action: string; permlevel?: number 
 
 const KNOWN_ACTIONS = ACTIONS as readonly string[];
 
-/** Known actions in ACTIONS order, then any others alphabetically, without duplicates. */
-export function sortActions(actions: string[]): string[] {
+/** Known actions in `order` (defaulting to ACTIONS), then any others alphabetically, without duplicates. */
+export function sortActions(actions: string[], order: readonly string[] = KNOWN_ACTIONS): string[] {
   const set = new Set(actions);
-  return [...KNOWN_ACTIONS.filter((a) => set.has(a)), ...[...set].filter((a) => !KNOWN_ACTIONS.includes(a)).sort()];
+  return [...order.filter((a) => set.has(a)), ...[...set].filter((a) => !order.includes(a)).sort()];
 }
 
 /** [{ resource, action }] -> resource -> actions. */

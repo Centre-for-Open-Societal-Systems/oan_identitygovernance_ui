@@ -65,6 +65,19 @@ export function parsePermissions(body: unknown): Permission[] {
   return out;
 }
 
+/** GET /applications/{realm}/{client_id}/permissions: all permissions defined by the application and supported service actions. */
+export async function listApplicationPermissions(
+  realm: string,
+  clientId: string,
+): Promise<{ permissions: Permission[]; actions?: string[] }> {
+  const body = await rbacGet<unknown>(ENDPOINTS.applications.permissions(realm, clientId));
+  const actions =
+    isObject(body) && Array.isArray(body.actions)
+      ? body.actions.filter((a): a is string => typeof a === "string")
+      : undefined;
+  return { permissions: parsePermissions(body), actions };
+}
+
 /** GET …/roles/{role}/permissions, raw list including any non-zero permlevel entries. */
 export async function getRolePermissionList(realm: string, clientId: string, role: string): Promise<Permission[]> {
   return parsePermissions(await rbacGet<unknown>(ENDPOINTS.applications.roles.permissions(realm, clientId, role)));
