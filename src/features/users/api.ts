@@ -25,9 +25,22 @@ export function parseUsers(body: unknown): User[] {
     .sort(byText((u) => u.username));
 }
 
-/** GET /users/list?realm=&search= */
-export async function listUsers(realm: string, search?: string): Promise<User[]> {
-  return parseUsers(await rbacGet<unknown>(ENDPOINTS.users.list, { realm, search }));
+/** GET /users/list?realm=&search=&client=&role=&first=&max=: one page; the service applies the filters and the paging. */
+export async function listUsers(
+  realm: string,
+  query: { search?: string; client?: string; role?: string; first?: number; max?: number } = {},
+): Promise<User[]> {
+  const { search, client, role, first, max } = query;
+  return parseUsers(
+    await rbacGet<unknown>(ENDPOINTS.users.list, {
+      realm,
+      search: search || undefined,
+      client: client || undefined,
+      role: role || undefined,
+      first,
+      max,
+    }),
+  );
 }
 
 const roleNames = (v: unknown): string[] =>
@@ -104,4 +117,12 @@ export async function createUser(input: NewUser): Promise<string | undefined> {
 /** POST /users/{id}/enable or /disable ?realm= */
 export async function setUserEnabled(realm: string, userId: string, enabled: boolean): Promise<void> {
   await rbacPost(enabled ? ENDPOINTS.users.enable(userId) : ENDPOINTS.users.disable(userId), undefined, { realm });
+}
+
+/**
+ * POST /users/{id}/roles/set?realm= { clients: [{ client_id, roles }] }: the user's roles in each listed client become
+ * exactly `roles` (the service grants and revokes, and checks every name before changing anything).
+ */
+export async function setUserRoles(realm: string, userId: string, clients: { client_id: string; roles: string[] }[]): Promise<void> {
+  await rbacPost(ENDPOINTS.users.setRoles(userId), { clients }, { realm });
 }

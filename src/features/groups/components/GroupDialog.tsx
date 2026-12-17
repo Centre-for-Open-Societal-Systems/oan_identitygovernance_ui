@@ -201,7 +201,7 @@ function MembersTab({ realm, group, onChanged }: { realm: string; group: GroupRo
     if (search.trim().length < 2) return;
     let cancelled = false;
     const t = setTimeout(() => {
-      listUsers(realm, search.trim())
+      listUsers(realm, { search: search.trim() })
         .then((list) => !cancelled && setFound(list))
         .catch(() => !cancelled && setFound([]));
     }, 300);

@@ -95,7 +95,7 @@ export const modulesFor = (roleName: string) => {
 export type PermissionMap = Record<string, string[]>;
 
 /** One permission as the RBAC service sends and takes it. */
-export type Permission = { resource: string; action: string };
+export type Permission = { resource: string; action: string; permlevel?: number };
 
 const KNOWN_ACTIONS = ACTIONS as readonly string[];
 

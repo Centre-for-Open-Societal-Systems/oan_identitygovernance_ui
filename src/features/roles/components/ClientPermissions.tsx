@@ -5,24 +5,21 @@ import { useEffect, useState } from "react";
 import { useAlert } from "@/components/alerts";
 import { Button, Checkbox, SelectChevron, TABLE } from "@/components/ui";
 import { mapLimit } from "@/lib/async";
-import { type Role, getRolePermissions, listRoles, setRolePermissions } from "../api";
+import { type Role, getRolePermissionList, getRolePermissions, setRolePermissions, listRoles } from "../api";
 import {
   ACTIONS,
-  MODULES,
-  type Module,
-  PORTAL_ROLE_LABELS,
+  type Permission,
   type PermissionMap,
   actionLabel,
-  modulesFor,
-  portalRoleFor,
   sortActions,
+  toPermissionMap,
 } from "../permissions";
 
 /** Access a resource gets when it is first assigned to a role. */
 const DEFAULT_ACCESS: string[] = ["read"];
 const KNOWN = ACTIONS as readonly string[];
 
-type Loaded = { role: string; perms: PermissionMap };
+type Loaded = { role: string; perms: PermissionMap; preserved: Permission[] };
 
 /**
  * Roles are created on the client (Roles tab); here a role is picked, the resources it gets are assigned,
@@ -69,12 +66,17 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   useEffect(() => {
     if (!selected) return;
     let cancelled = false;
-    getRolePermissions(realm, clientId, selected)
-      .then((perms) => !cancelled && setLoaded({ role: selected, perms }))
+    getRolePermissionList(realm, clientId, selected)
+      .then((list) => {
+        if (cancelled) return;
+        const perms = toPermissionMap(list.filter((p) => !p.permlevel));
+        const preserved = list.filter((p) => (p.permlevel ?? 0) > 0);
+        setLoaded({ role: selected, perms, preserved });
+      })
       .catch((e) => {
         if (cancelled) return;
         alert("error", `Could not load permissions: ${(e as Error).message}`);
-        setLoaded({ role: selected, perms: {} });
+        setLoaded({ role: selected, perms: {}, preserved: [] });
       });
     return () => {
       cancelled = true;
@@ -86,27 +88,14 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
   const perms = edits?.role === selected ? edits.perms : base ?? {};
   const dirty = !!base && JSON.stringify(normalize(perms)) !== JSON.stringify(normalize(base));
 
-  // Resources come from the API: everything the client's roles hold, plus any the operator adds here.
-  // Only when no role of the client holds any permission yet is the DA portal's page list offered as a starter.
-  const starter = catalogue !== null && catalogue.length === 0;
-  const noun = starter ? "pages" : "resources";
-  const pages: Module[] = starter
-    ? [
-        ...MODULES,
-        ...Object.keys(perms)
-          .filter((k) => !MODULES.some((m) => m.key === k))
-          .sort()
-          .map((k) => ({ key: k, title: k, group: "Other", roles: [] })),
-      ]
-    : [...new Set([...(catalogue ?? []), ...Object.keys(perms)])]
-        .sort((a, b) => a.localeCompare(b))
-        .map((k) => ({ key: k, title: k, group: clientId, roles: [] }));
+  // Resources come strictly from the API: everything the client's roles hold, plus any the operator adds here.
+  const noun = "resources";
+  const pages = [...new Set([...(catalogue ?? []), ...Object.keys(perms)])]
+    .sort((a, b) => a.localeCompare(b))
+    .map((k) => ({ key: k, title: k, group: clientId }));
   const groups = [...new Set(pages.map((p) => p.group))];
   const assigned = pages.filter((p) => p.key in perms);
   const noAccess = assigned.filter((p) => perms[p.key].length === 0);
-
-  const portalRole = starter && selected ? portalRoleFor(selected) : null;
-  const defaults = portalRole ? modulesFor(selected) : [];
 
   const setPerms = (fn: (p: PermissionMap) => PermissionMap) => setEdits({ role: selected, perms: fn(perms) });
   const assign = (keys: string[], on: boolean) =>
@@ -144,9 +133,11 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
     }
     setSaving(true);
     try {
-      await setRolePermissions(realm, clientId, selected, perms);
-      const fresh = await getRolePermissions(realm, clientId, selected);
-      setLoaded({ role: selected, perms: fresh });
+      const preserved = loaded?.role === selected ? loaded.preserved : [];
+      await setRolePermissions(realm, clientId, selected, perms, preserved);
+      const freshList = await getRolePermissionList(realm, clientId, selected);
+      const fresh = toPermissionMap(freshList.filter((p) => !p.permlevel));
+      setLoaded({ role: selected, perms: fresh, preserved: freshList.filter((p) => (p.permlevel ?? 0) > 0) });
       setCatalogue((c) => [...new Set([...(c ?? []), ...Object.keys(fresh)])].sort((a, b) => a.localeCompare(b)));
       setEdits(null);
       alert("success", "Permissions saved");
@@ -235,18 +226,13 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                 <Button variant="outline" className="h-8 px-3 text-[13px]" onClick={addResource} disabled={!newResource.trim()}>
                   Add
                 </Button>
-                {portalRole && defaults.length > 0 && (
-                  <Button
-                    variant="brandOutline"
-                    className="h-8 px-3 text-[13px]"
-                    onClick={() => assign(defaults.map((m) => m.key), true)}
-                    title={`Assign the pages a ${PORTAL_ROLE_LABELS[portalRole]} sees in the DA portal`}
-                  >
-                    Use {PORTAL_ROLE_LABELS[portalRole]} pages
-                  </Button>
-                )}
               </div>
             </div>
+            {pages.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                No resources found on this client yet. Add a resource name above to assign permissions.
+              </p>
+            ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => {
                 const list = pages.filter((p) => p.group === g);
@@ -270,6 +256,7 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* Step 2: access against each assigned resource */}
@@ -278,16 +265,16 @@ export function ClientPermissions({ realm, clientId }: { realm: string; clientId
               <h3 className={step}>
                 <span className={stepNo}>2</span> Set access
               </h3>
-              <p className="ml-[34px] mt-0.5 text-xs text-muted">What {selected} can do on each assigned {starter ? "page" : "resource"}.</p>
+              <p className="ml-[34px] mt-0.5 text-xs text-muted">What {selected} can do on each assigned resource.</p>
             </div>
             {assigned.length === 0 ? (
-              <p className="px-4 pb-8 text-center text-sm text-muted">Assign at least one {starter ? "page" : "resource"} above to set its access.</p>
+              <p className="px-4 pb-8 text-center text-sm text-muted">Assign at least one resource above to set its access.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] border-collapse">
                   <thead>
                     <tr className={TABLE.head}>
-                      <th className={`${TABLE.th} w-56`}>{starter ? "Page" : "Resource"}</th>
+                      <th className={`${TABLE.th} w-56`}>Resource</th>
                       <th className={TABLE.th}>Access</th>
                     </tr>
                   </thead>

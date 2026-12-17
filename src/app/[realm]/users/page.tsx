@@ -31,7 +31,7 @@ export default function UsersPage() {
   const [first, setFirst] = useState(0);
   const [max, setMax] = useState(10);
   const [reload, setReload] = useState(0);
-  // GET /users/list?search= returns every match; filters and paging happen here.
+  // GET /users/list returns one page: the service applies the search, the client and role filters and the paging.
   const [list, setList] = useState<{ key: string; users: User[] }>({ key: "", users: [] });
   const [roleCache, setRoleCache] = useState<{ key: string; byId: RoleCache }>({ key: "", byId: {} });
   // Selected users by id; kept across pages and searches until roles are assigned or the selection is cleared.
@@ -47,23 +47,18 @@ export default function UsersPage() {
   const [clientRoles, setClientRoles] = useState<{ client: string; list: Role[] } | null>(null);
   const [filterRole, setFilterRole] = useState("");
 
-  const listKey = `${realm}|${search}|${reload}`;
-  const byId = roleCache.key === listKey ? roleCache.byId : {};
+  const listKey = `${realm}|${search}|${filterClient}|${filterRole}|${first}|${max}|${reload}`;
+  const cacheKey = `${realm}|${reload}`;
+  const byId = roleCache.key === cacheKey ? roleCache.byId : {};
   const users = list.key === listKey ? list.users : [];
   const roleOptions = clientRoles?.client === filterClient ? clientRoles.list : [];
   const load = () => setReload((r) => r + 1);
 
-  // A client filter needs every listed user's roles; otherwise only the visible page's.
-  const filtering = !!filterClient;
-  const holds = (u: User) => {
-    const g = byId[u.id]?.find((c) => c.clientId === filterClient);
-    return !!g && (!filterRole || g.roles.includes(filterRole));
-  };
-  const filtered = filtering ? users.filter(holds) : users;
-  const rows = filtered.slice(first, first + max);
-  const hasNext = filtered.length > first + max;
-  const needRoles = (filtering ? users : rows).filter((u) => !(u.id in byId));
-  const loading = list.key !== listKey || (filtering && needRoles.length > 0);
+  // One more than a page is asked for, to know whether there is a next one.
+  const rows = users.slice(0, max);
+  const hasNext = users.length > max;
+  const needRoles = rows.filter((u) => !(u.id in byId));
+  const loading = list.key !== listKey;
   const needKey = needRoles.map((u) => u.id).join(",");
 
   useEffect(() => {
@@ -89,7 +84,7 @@ export default function UsersPage() {
 
   useEffect(() => {
     let cancelled = false;
-    listUsers(realm, search)
+    listUsers(realm, { search, client: filterClient, role: filterRole, first, max: max + 1 })
       .then((all) => !cancelled && setList({ key: listKey, users: all }))
       .catch((e) => {
         if (cancelled) return;
@@ -99,7 +94,7 @@ export default function UsersPage() {
     return () => {
       cancelled = true;
     };
-  }, [listKey, realm, search, alert]);
+  }, [listKey, realm, search, filterClient, filterRole, first, max, alert]);
 
   useEffect(() => {
     if (!needKey) return;
@@ -113,12 +108,12 @@ export default function UsersPage() {
       }
     }).then((pairs) => {
       if (cancelled) return;
-      setRoleCache((c) => ({ key: listKey, byId: { ...(c.key === listKey ? c.byId : {}), ...Object.fromEntries(pairs) } }));
+      setRoleCache((c) => ({ key: cacheKey, byId: { ...(c.key === cacheKey ? c.byId : {}), ...Object.fromEntries(pairs) } }));
     });
     return () => {
       cancelled = true;
     };
-  }, [needKey, listKey, realm]);
+  }, [needKey, cacheKey, realm]);
 
   const pageSelected = rows.filter((u) => selected.has(u.id)).length;
   const allOnPage = rows.length > 0 && pageSelected === rows.length;

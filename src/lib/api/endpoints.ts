@@ -44,6 +44,8 @@ export const ENDPOINTS = {
     roles: (id: string) => `/users/${e(id)}/roles`,
     /** POST ?realm= { client_id, name } */
     grant: (id: string) => `/users/${e(id)}/roles/grant`,
+    /** POST ?realm= { clients: [{ client_id, roles }] }: the user's roles in each listed client become exactly these. */
+    setRoles: (id: string) => `/users/${e(id)}/roles/set`,
     /**
      * POST ?realm= { client_id, name }. NOT in the Postman collection: assumed to mirror /grant.
      * Only called when FEATURE_ROLE_REVOKE is on; confirm the route with the RBAC service team first.

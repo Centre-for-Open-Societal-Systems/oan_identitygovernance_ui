@@ -5,7 +5,7 @@ import { useAlert } from "@/components/alerts";
 import { Button, TABLE } from "@/components/ui";
 import { type Application, listApplications } from "@/features/applications";
 import { type Role, listRoles } from "@/features/roles";
-import { getUserRoles, grantRole, revokeRole } from "../api";
+import { getUserRoles, setUserRoles } from "../api";
 import type { User, UserClientRoles } from "../types";
 
 const tag =
@@ -94,8 +94,10 @@ export function UserRolesDialog({
   function startEdit() {
     const m = new Map<string, string[]>();
     for (const c of data ?? []) {
-      m.set(c.clientId, [...c.roles]);
-      loadRoles(c.clientId);
+      if (c.roles.length > 0) {
+        m.set(c.clientId, [...c.roles]);
+        loadRoles(c.clientId);
+      }
     }
     setPicked(m);
     setFilter("");
@@ -126,15 +128,9 @@ export function UserRolesDialog({
     if (missingRole || rolesLoading) return;
     setBusy(true);
     try {
-      const ids = new Set([...(data ?? []).map((c) => c.clientId), ...picked.keys()]);
-      for (const clientId of ids) {
-        const had = held(clientId);
-        const want = picked.get(clientId) ?? [];
-        if (canRevoke) {
-          for (const name of had.filter((h) => !want.includes(h))) await revokeRole(realm, user.id, { client_id: clientId, name });
-        }
-        for (const name of want.filter((w) => !had.includes(w))) await grantRole(realm, user.id, { client_id: clientId, name });
-      }
+      const directIds = new Set([...(data ?? []).filter((c) => c.roles.length > 0).map((c) => c.clientId), ...picked.keys()]);
+      // One call: the service makes the user's direct roles in each client exactly these, after checking every name.
+      await setUserRoles(realm, user.id, [...directIds].map((clientId) => ({ client_id: clientId, roles: picked.get(clientId) ?? [] })));
       setData(await load());
       setEditing(false);
       onSaved?.();
@@ -245,7 +241,7 @@ export function UserRolesDialog({
             </div>
           ) : !editing ? (
             data.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">This user has no clients or roles assigned.</p>
+              <p className="py-8 text-center text-sm text-muted">This user has no direct client roles assigned (group roles are managed under Groups).</p>
             ) : (
               <div className="overflow-hidden rounded-lg border border-line">
                 <table className="w-full border-collapse">
