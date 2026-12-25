@@ -22,8 +22,9 @@ pipeline {
                 checkout scm
                 script {
                     // develop builds the image and deploys it to oan_dev. staging builds nothing: its stages at the end
-                    // promote what develop built from the same source tree to the QA cluster. Anything else (e.g. PR
-                    // builds) only runs checkout + install/test.
+                    // promote what develop built from the same source tree to the QA cluster. main builds and deploys nothing:
+                    // its last stage opens the oan-helm pull request that releases the staging build to UAT. Anything else
+                    // (e.g. PR builds) only runs checkout + install/test.
                     env.TARGET_ENV = env.BRANCH_NAME == 'staging' ? 'staging' : 'develop'
 
                     // Immutable, traceable tag: <env>-<build number>-<short git sha>
@@ -193,6 +194,17 @@ pipeline {
                     withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
                         sh 'python3 ci/package_chart.py publish'
                     }
+                }
+            }
+        }
+
+        // main equals staging, so its image and chart exist already. Merging the pull request approves the release;
+        // ci/deploy-helm-uat.sh then installs it with helm/environments/uat.
+        stage('main → UAT release PR (oan-helm)') {
+            when { branch 'main' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'oan-helm-fork-token', usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')]) {
+                    sh 'bash ci/release-uat.sh'
                 }
             }
         }
