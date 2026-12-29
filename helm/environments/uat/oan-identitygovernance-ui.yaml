@@ -1,0 +1,28 @@
+# Values for the oan-identitygovernance-ui chart (helm/oan-identitygovernance-ui) on UAT: ATI's oan-cluster.
+# Release `identitygovernance-ui`, namespace `identitygovernance` (shared with the backend service).
+#
+# Not set here: ui.image. UAT installs the chart staging tested, which pins its image by digest. Which version that is:
+# environments/ati/oan-identitygovernance-ui.chart in oan-helm, the UAT release file.
+#
+# Namespace identitygovernance needs Secret ecr-creds (private ECR); ATI's ecr-creds-refresh CronJob writes it.
+
+ui:
+  imagePullSecrets:
+  - name: ecr-creds
+
+  env:
+    # The backend, read at runtime (src/lib/server/config.ts). Only the UI's server calls it, never the browser, so it is
+    # the Service of release `identitygovernance` in this namespace: no public name, DNS or gateway needed.
+    # KEYCLOAK_CLIENT_ID stays unset: sign-in goes through the backend (POST /auth/sso/login).
+    RBAC_BASE_URL: http://identitygovernance-oan-identitygovernance-service
+
+  ingress:
+    enabled: true
+    className: apisix
+    hosts:
+    # <name>-oan.ati.gov.et: the form ATI's *.ati.gov.et certificate covers.
+    - host: identitygovernance-oan.ati.gov.et
+      # Helm replaces the chart's default host list, so the paths are repeated here.
+      paths:
+      - path: /
+        pathType: Prefix
