@@ -15,6 +15,11 @@ ui:
     RBAC_BASE_URL: https://identitygovernance-service.qa.oanstaging.com
     # The APISIX gateway serves the backend at `/v1/...` (no `/api`) and rewrites to Frappe's path.
     API_PATH_PREFIX: ""
+    # Sign-in goes through the RBAC service while KEYCLOAK_CLIENT_ID is empty (POST /auth/sso/login).
+    KEYCLOAK_URL: https://keycloak.qa.oanstaging.com
+    KEYCLOAK_AUTH_REALM: staff
+    KEYCLOAK_CLIENT_ID: ""
+    RBAC_DEFAULT_REALM: staff
 
   ingress:
     enabled: true
