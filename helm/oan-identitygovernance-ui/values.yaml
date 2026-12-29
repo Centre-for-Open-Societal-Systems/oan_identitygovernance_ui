@@ -30,5 +30,5 @@ ui:
 
   env:
     # Read at runtime, so one image serves every environment.
-    AUTH_API_BASE_URL: ""
+    RBAC_BASE_URL: ""
     API_PATH_PREFIX: ""
