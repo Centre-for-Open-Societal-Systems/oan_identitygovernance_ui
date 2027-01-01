@@ -1,6 +1,6 @@
 """Package helm/oan-identitygovernance-ui with this build's image, promote it to staging and publish it to oan-helm.
 
-Run by the Jenkins stages of every develop and staging build. The steps are oan-helm's scripts/ci/app_chart.py;
+Run by the Jenkins stages of every develop, staging and main build. The steps are oan-helm's scripts/ci/app_chart.py;
 this file only holds the constants of this repository and loads that file at OAN_HELM_REF:
 
     package_chart.py version   the chart version, also the image tag: <version>-develop.<BUILD_NUMBER> on develop,
@@ -8,6 +8,10 @@ this file only holds the constants of this repository and loads that file at OAN
     package_chart.py package   develop: writes built-chart/oan-identitygovernance-ui-<version>.tgz with the image pinned by digest
     package_chart.py promote   staging: the develop chart of this source tree, its image also tagged for staging
     package_chart.py publish   adds built-chart/ to repository/<branch>/ of oan-helm
+    package_chart.py release-uat   main: opens the oan-helm pull request that points UAT at the release candidate
+
+On main the version is <version>-rc.<BUILD_NUMBER>, a release candidate for UAT: promote takes the staging chart of this
+source tree, and publish adds it to repository/main/ (config entry "release_candidate").
 
 See the docstring of app_chart.py for the environment each action needs.
 """
@@ -21,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OAN_HELM = "https://github.com/Centre-for-Open-Societal-Systems/oan-helm.git"
-OAN_HELM_REF = "9e65eb8d78801c14d023355cdfc0cae730267423"
+OAN_HELM_REF = "main"
 
 CONFIG = {
     "chart": "oan-identitygovernance-ui",
@@ -35,6 +39,10 @@ CONFIG = {
         "release_name": "identitygovernance-ui",
         "release_namespace": "identitygovernance",
         "values_overlay": "helm/environments/staging/oan-identitygovernance-ui.yaml",
+    },
+    "release_candidate": {
+        "values_overlay": "helm/environments/uat/oan-identitygovernance-ui.yaml",
+        "install": "The same Jenkins build installs it on UAT; merge once that build is green.",
     },
 }
 
